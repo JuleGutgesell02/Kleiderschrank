@@ -6,6 +6,7 @@ Dieser Plan ist die zentrale Arbeitsgrundlage für das MVP. Er baut auf dem ausf
 
 **Inhalt**
 
+0. [Stand der Umsetzung](#0-stand-der-umsetzung)
 1. [Projektziel und App-Beschreibung](#1-projektziel-und-app-beschreibung)
 2. [Unsere Entscheidungen](#2-unsere-entscheidungen)
 3. [Technologie-Stack: wer macht was?](#3-technologie-stack-wer-macht-was)
@@ -17,6 +18,37 @@ Dieser Plan ist die zentrale Arbeitsgrundlage für das MVP. Er baut auf dem ausf
 9. [Datenschutz und Recht](#9-datenschutz-und-recht)
 10. [Offene Fragen](#10-offene-fragen)
 11. [Spätere Erweiterungen](#11-spätere-erweiterungen)
+
+---
+
+## 0. Stand der Umsetzung
+
+Stand: 9. Dezember 2026. Die erste Version der App ist programmiert (siehe Pull Request „Erste Version der Web-App“). Sie läuft sofort im **Demo-Modus** (Daten nur im Browser, KI mit Beispielwerten) und wird mit wenigen Einstellungen zur echten App. Die Einrichtung steht Schritt für Schritt in [docs/einrichtung.md](docs/einrichtung.md).
+
+| Phase | Code (Claude) | Noch zu tun (Team) |
+| --- | --- | --- |
+| 0 Einrichtung | ✅ Next.js 16, Tailwind, Vercel-Konfiguration (Region Frankfurt), `.env.example` | Vercel-Konto, Projekt importieren (Anleitung Schritt 1) |
+| 1 Design-System | ✅ Farben, Fraunces/Inter, Kacheln 3:4, Chips, Bottom Sheets, Navigationsleiste | Look am Handy beurteilen |
+| 2 Konto und Datenbank | ✅ Registrierung, Anmelden, Passwort vergessen, Tabellen mit Zugriffsregeln, privater Foto-Speicher pro Person, Konto löschen. Rechte-Test lokal bestanden | SQL in Supabase ausführen (Schritt 2–3), später E-Mail-Versand (Schritt 5) |
+| 3 Foto und KI | ✅ Kamera/Galerie, Verkleinern auf 1200 px, KI-Erkennung, Prüf-Formular, Barcode/QR-Scan (läuft auch auf dem iPhone), Tages- und Monatslimits, Protokoll in `ai_usage` | KI-Schlüssel (Schritt 4), 20-Foto-Test |
+| 4 Schrank und Filter | ✅ Raster, Kategorie-Reiter, Fortschritt 5/5/2, Filter, Detailseite, Bearbeiten, Löschen, Hintergrundfarbe | Schrank füllen und testen |
+| 5 Onboarding und Profil | ✅ Stil-Test zum Wischen (16 Text-Karten als Platzhalter), Farben, No-Gos, neutrale Kleidungswünsche, Anlässe, Wohnort, Profilseite | 30 Stil-Bilder besorgen und in `lib/stiltest.ts` eintragen |
+| 6 Wetter und Outfits | ✅ Open-Meteo, manuelles Wetter, Vorfiltern → KI → Prüfen, 3 Vorschläge als Feed. Ohne KI oder bei erreichtem Limit: Vorschläge nach festen Regeln | Vorschläge bewerten |
+| 7 Tauschen, Speichern | ✅ Teil tauschen ohne KI, Speichern, Herz, Seite „Gespeichert“ mit „Alle“/„Favoriten“ | – |
+| 8 Feinschliff und Recht | 🟡 PWA-Manifest und App-Icon (Entwurf), Entwurf Datenschutzhinweis, Platzhalter Impressum | Datenschutzerklärung und Impressum vor dem öffentlichen Start, App-Name |
+
+### Warum Mistral statt Claude für den Start?
+
+Ihr wolltet die KI in der App möglichst kostenlos betreiben. Wir haben die kostenlosen Angebote geprüft:
+
+| Anbieter | Kostenlos? | Haken |
+| --- | --- | --- |
+| **Mistral AI** „Experiment“ | Ja, ohne Kreditkarte (Handynummer nötig) | Anfragen dürfen zum Training genutzt werden. Für einen kleinen Test gedacht, Grenzen sind nicht fest veröffentlicht. Firma in der EU. |
+| Google Gemini Free | Ja | Laut Googles Nutzungsbedingungen dürfen Apps, die Menschen in der EU nutzen, **nur die bezahlte Stufe** verwenden. Für uns daher nicht erlaubt. Bezahlt wäre es sehr günstig. |
+| Groq Free | Ja | Bildverständnis nur bei einzelnen Modellen, Firma in den USA. |
+| Anthropic (Claude) | Nein, Prepaid | Sehr gute Qualität, kostet aber Guthaben (siehe Abschnitt 8). |
+
+**Empfehlung:** Mit Mistral starten (0 €). Nach dem 20-Foto-Test entscheiden: Reicht die Qualität, bleiben wir dabei. Sonst wechseln wir mit einer Einstellung zu Gemini (bezahlt, sehr günstig) oder Claude. Die Kostenbremsen in der App gelten für jeden Anbieter.
 
 ---
 
@@ -69,8 +101,8 @@ Alles, was diese Kette nicht braucht, kommt später.
 | Thema | Entscheidung | Was das konkret bedeutet |
 | --- | --- | --- |
 | Plattform | Web-App (PWA) als MVP, native App später möglich | Läuft im Handy-Browser, lässt sich auf den Homescreen legen. Datenbank (Supabase) und KI-Logik (Server-Funktionen) werden so gebaut, dass eine spätere native App sie unverändert nutzen kann. |
-| KI-Anbieter | Anthropic (Claude), austauschbar | Der App-Code spricht nie direkt mit Claude, sondern mit einer eigenen „Übersetzer-Schicht“ (`lib/ai/`). Ein Anbieterwechsel betrifft nur diese eine Stelle. |
-| KI-Test | 20 echte Fotos in Phase 3 | Wir messen Treffsicherheit, Dauer und Kosten und vergleichen mehrere Claude-Modelle. Bei Bedarf testen wir danach andere Anbieter. |
+| KI-Anbieter | **Neu (9. Dezember 2026):** Start mit dem kostenlosen „Experiment“-Plan von Mistral AI (Paris). Gemini und Anthropic (Claude) sind als Alternativen eingebaut. | Der App-Code spricht nie direkt mit einer KI, sondern mit einer eigenen „Übersetzer-Schicht“ (`lib/ai/`). Ein Wechsel ist nur eine Einstellung in Vercel (`AI_PROVIDER`). Begründung siehe [Abschnitt 0](#0-stand-der-umsetzung). |
+| KI-Test | 20 echte Fotos in Phase 3 | Wir messen Treffsicherheit, Dauer und Kosten, zuerst mit Mistral. Reicht die Qualität nicht, vergleichen wir mit Gemini oder Claude. |
 | KI-Budget | max. 20–25 € pro Monat | Hartes Limit über Prepaid-Guthaben, zusätzlich Limits pro Person in der App (siehe [Abschnitt 8](#8-ki-budget-und-kostenkontrolle)). |
 | Login | Pflicht, per E-Mail und Passwort | Keine Nutzung ohne Konto, damit beim Gerätewechsel nichts verloren geht. |
 | Testgruppe | Freundeskreis, 5–10 Personen | Kein öffentlicher Zugang im MVP. |
@@ -185,7 +217,7 @@ So hängt kein Konto an einer einzelnen Person, und jede von euch kommt an alles
 | 5 | **Barcode/QR-Code scannen** (im MVP) | Auf Etiketten steht meist nur eine EAN-Nummer. Sie verrät nicht, was das Teil ist, dafür bräuchten wir eine Produktdatenbank der Händler. Außerdem unterstützt Safari auf dem iPhone die eingebaute Barcode-Erkennung des Browsers nicht. | Scan als optionaler Zusatz zum Foto: Wir nutzen eine kostenlose Scan-Bibliothek, die auf iPhone und Android läuft, und speichern die Nummer (bzw. den Link aus dem QR-Code) am Teil. Die Angaben kommen weiter aus dem Foto. Später kann eine Produktdatenbank angebunden werden. |
 | 6 | **Religion und Kopftuch im Onboarding** | Angaben zur Religion sind nach DSGVO besonders geschützte Daten (Art. 9). Das bedeutet zusätzliche Pflichten. | Nicht nach Religion fragen, sondern neutral nach Kleidungswünschen: z. B. „Ich bevorzuge bedeckte Schultern / lange Ärmel / lange Röcke / Kopfbedeckung passend kombinieren“. Das reicht der KI und ist datenschutzrechtlich einfacher. |
 | 7 | **Stil-Test mit 30 Bildern** | Die Bilder brauchen Nutzungsrechte. Fremde Fotos aus dem Internet dürfen wir nicht einfach verwenden. | Eigene Fotos machen oder Bilder mit freier Lizenz (z. B. Unsplash) nutzen und Quelle notieren. Jedes Bild bekommt 1–2 Stil-Etiketten. Das Ergebnis wird per Regel berechnet, das kostet keine KI. |
-| 8 | **KI-Daten in den USA** | Fotos werden zur Analyse an Anthropic (USA) geschickt. | In der Datenschutzerklärung nennen, Einwilligung beim Registrieren. Fotos zeigen nur Kleidung, keine Personen (Hinweis in der App). |
+| 8 | **KI-Daten** | Fotos werden zur Analyse an den KI-Anbieter geschickt (Mistral: Frankreich; im kostenlosen Plan dürfen die Daten zum Training genutzt werden. Bei Anthropic oder Gemini: USA). | In der Datenschutzerklärung nennen, Einwilligung beim Registrieren. Fotos zeigen nur Kleidung, keine Personen (Hinweis in der App). |
 | 9 | **Claude-Abo ≠ API** | Ein Claude-Abo auf claude.ai (zum Chatten oder Entwickeln) ist etwas anderes als die API, die unsere App nutzt. Beides wird getrennt bezahlt. | Das 20–25-€-Budget gilt in diesem Plan nur für die API der App. Falls ihr zusätzlich ein Claude-Abo zum Entwickeln nutzt, kommt das obendrauf. |
 | 10 | **„Teil austauschen“** | Würde man dafür jedes Mal die KI fragen, steigen die Kosten. | Austausch per Regel: Die App zeigt passende Teile derselben Kategorie, die zu Wetter und Anlass passen. Keine KI nötig. |
 

@@ -1,0 +1,109 @@
+# Einrichtung: Schritt für Schritt
+
+Diese Anleitung ist für euch, nicht für Profis. Ihr macht immer nur **einen Schritt** und erst dann den nächsten, wenn Claude euch darum bittet. Die App funktioniert schon vorher im **Demo-Modus** (Daten bleiben nur im eigenen Browser, die KI antwortet mit Beispielwerten).
+
+| Schritt | Wann? | Dauer |
+| --- | --- | --- |
+| [1. Vercel: App online stellen](#1-vercel-app-online-stellen) | jetzt | ca. 10 Min. |
+| [2. Supabase: Datenbank anlegen](#2-supabase-datenbank-anlegen) | danach | ca. 10 Min. |
+| [3. Supabase mit Vercel verbinden](#3-supabase-mit-vercel-verbinden) | danach | ca. 5 Min. |
+| [4. KI-Schlüssel (kostenlos)](#4-ki-schlüssel-kostenlos) | wenn Login klappt | ca. 10 Min. |
+| [5. E-Mail-Versand für Freundinnen und Freunde](#5-e-mail-versand-für-freundinnen-und-freunde) | vor dem Freundeskreis-Test | ca. 30 Min. |
+
+**Goldene Regel:** Geheime Schlüssel (alles, wo „secret“ oder „API key“ steht) niemals in den Chat, in WhatsApp oder auf GitHub kopieren. Sie gehören nur in Vercel.
+
+---
+
+## 1. Vercel: App online stellen
+
+1. Öffnet [vercel.com/signup](https://vercel.com/signup).
+2. Wählt **Hobby** (kostenlos) und klickt auf **Continue with GitHub**.
+3. Meldet euch mit dem GitHub-Konto an, dem das Repository `kleiderschrank` gehört (Jule).
+4. Klickt oben rechts auf **Add New…** → **Project**.
+5. Bei `kleiderschrank` auf **Import** klicken. (Falls es nicht in der Liste steht: **Adjust GitHub App Permissions** klicken und das Repository freigeben.)
+6. Nichts ändern, einfach **Deploy** klicken.
+7. Nach ca. 1–2 Minuten seht ihr Konfetti und eine Adresse wie `kleiderschrank-xyz.vercel.app`. Das ist eure App im Demo-Modus.
+
+Ab jetzt baut Vercel die App bei jeder Übernahme (Merge) auf GitHub automatisch neu. Zu jedem Pull Request gibt es außerdem eine eigene **Vorschau-Adresse**.
+
+---
+
+## 2. Supabase: Datenbank anlegen
+
+Euer Supabase-Projekt (Region Frankfurt) gibt es schon. Jetzt kommen die Tabellen und Sicherheitsregeln hinein:
+
+1. Öffnet [supabase.com/dashboard](https://supabase.com/dashboard) und klickt auf euer Projekt.
+2. Links in der Leiste auf **SQL Editor** klicken (Symbol mit `>_`).
+3. Oben auf **+ New query** klicken.
+4. Öffnet auf GitHub die Datei [`supabase/migrations/20261209000000_grundstruktur.sql`](../supabase/migrations/20261209000000_grundstruktur.sql), klickt rechts oben auf das Symbol **Copy raw file**.
+5. Zurück in Supabase: in das leere Feld klicken, einfügen (Strg+V bzw. Cmd+V).
+6. Unten rechts auf **Run** klicken. Es sollte „Success. No rows returned“ erscheinen. (Falls eine Warnung „destructive operation“ kommt: das ist normal, auf **Run this query** klicken.)
+
+Prüfen: Links auf **Table Editor**. Dort stehen jetzt `profiles`, `clothing_items`, `outfits`, `outfit_items` und `ai_usage`.
+
+---
+
+## 3. Supabase mit Vercel verbinden
+
+Die App braucht zwei Angaben von Supabase. **Beide sind nicht geheim.**
+
+**Werte in Supabase finden**
+
+1. In Supabase links unten auf **Project Settings** (Zahnrad).
+2. Auf **Data API** klicken: Dort steht die **Project URL** (`https://….supabase.co`). Kopieren.
+3. Auf **API Keys** klicken: Dort steht der **Publishable key** (beginnt mit `sb_publishable_…`). Kopieren.
+   - Falls ihr nur „anon public“ seht: diesen Schlüssel nehmen, das ist dasselbe.
+   - **Nicht** den „secret“- oder „service_role“-Schlüssel nehmen. Den braucht die App nicht.
+
+**In Vercel eintragen**
+
+1. In Vercel euer Projekt öffnen → oben **Settings** → links **Environment Variables**.
+2. Bei **Key** eintragen: `NEXT_PUBLIC_SUPABASE_URL`, bei **Value** die Project URL. **Save**.
+3. Bei **Key** eintragen: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, bei **Value** den Publishable key. **Save**.
+4. Oben auf **Deployments** → beim obersten Eintrag rechts auf **⋯** → **Redeploy** → **Redeploy**. (Neue Einstellungen wirken erst nach einem neuen Build.)
+
+**Login-Adressen in Supabase eintragen**
+
+1. In Supabase links auf **Authentication** → **URL Configuration**.
+2. Bei **Site URL** eure Vercel-Adresse eintragen, z. B. `https://kleiderschrank-xyz.vercel.app`. **Save**.
+3. Bei **Redirect URLs** auf **Add URL** und eure Hauptadresse mit `/**` am Ende eintragen, z. B. `https://kleiderschrank-xyz.vercel.app/**`. **Save**. (Für die Vorschau-Adressen der Pull Requests ergänzt ihr später eine zweite Zeile; Claude sagt euch dann den genauen Wert.)
+
+Fertig: Jetzt gibt es auf eurer Seite „Konto erstellen“. Bis Schritt 5 erledigt ist, kommen Bestätigungs-Mails nur bei Mitgliedern eures Supabase-Teams an (höchstens 2 pro Stunde). Zum Testen im Team reicht das.
+
+---
+
+## 4. KI-Schlüssel (kostenlos)
+
+Ohne Schlüssel füllt die App das Prüf-Formular mit Beispielwerten, und Outfits kommen aus festen Regeln. Für echte KI-Erkennung empfehlen wir den **kostenlosen „Experiment“-Plan von Mistral AI** (Firma aus Paris):
+
+1. Öffnet [console.mistral.ai](https://console.mistral.ai) und registriert euch mit der Team-E-Mail.
+2. Wählt den Plan **Experiment** (kostenlos). Mistral fragt nach einer Handynummer zur Bestätigung. Eine Kreditkarte ist nicht nötig.
+3. Links auf **API Keys** → **Create new key**, Name `kleiderschrank-prod`. Den Schlüssel kopieren (er wird nur einmal angezeigt).
+4. In Vercel → **Settings** → **Environment Variables** zwei Einträge anlegen:
+   - `AI_PROVIDER` = `mistral`
+   - `MISTRAL_API_KEY` = euer Schlüssel
+5. Wie oben **Redeploy** ausführen.
+
+Kontrolle: In der App unter **Profil** steht bei „KI-Nutzung heute“ jetzt `mistral · mistral-small-latest`.
+
+**Gut zu wissen:**
+- Im kostenlosen Plan darf Mistral eure Anfragen (also die Kleidungsfotos) zum Trainieren seiner KI verwenden. Deshalb: nur Kleidung fotografieren, keine Personen, und das im Datenschutzhinweis erwähnen.
+- Später lässt sich der Anbieter mit einer einzigen Einstellung wechseln: `AI_PROVIDER` = `gemini` oder `anthropic` und der passende Schlüssel (`GEMINI_API_KEY` bzw. `ANTHROPIC_API_KEY`).
+
+---
+
+## 5. E-Mail-Versand für Freundinnen und Freunde
+
+Damit auch Personen außerhalb eures Teams ihre Bestätigungs-Mail bekommen, braucht Supabase einen eigenen E-Mail-Dienst (kostenlos, z. B. Brevo). Claude schreibt euch dafür eine eigene Anleitung, sobald ihr so weit seid.
+
+---
+
+## Kosten im Blick behalten
+
+- **Mistral Experiment, Vercel Hobby, Supabase Free:** 0 €.
+- **Begrenzungen in der App** (in Vercel änderbar, ohne Code):
+  - `AI_LIMIT_FOTOS_PRO_TAG` (Standard 40 Fotos pro Person und Tag)
+  - `AI_LIMIT_OUTFITS_PRO_TAG` (Standard 15 Outfit-Anfragen pro Person und Tag)
+  - `AI_LIMIT_GESAMT_PRO_MONAT` (Standard 2000 KI-Aufrufe für alle zusammen pro Monat)
+- **Wer hat wie viel genutzt?** In Supabase → **Table Editor** → `ai_usage`. Jede Zeile ist ein KI-Aufruf mit Datum, Tokens und Kosten in US-Dollar.
+- Wechselt ihr später zu einem bezahlten Anbieter: immer **Prepaid-Guthaben ohne automatisches Nachladen** wählen.

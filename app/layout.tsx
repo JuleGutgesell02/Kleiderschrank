@@ -1,0 +1,28 @@
+import type { Metadata, Viewport } from "next";
+import { Fraunces, Inter } from "next/font/google";
+import "./globals.css";
+
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], display: "swap" });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
+
+export const metadata: Metadata = {
+  title: "Kleiderschrank",
+  description: "Dein Kleiderschrank. Digital. Outfits aus deinen eigenen Sachen.",
+  applicationName: "Kleiderschrank",
+  appleWebApp: { capable: true, title: "Kleiderschrank", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#F7F4EF",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="de" className={`${fraunces.variable} ${inter.variable} h-full antialiased`}>
+      <body className="min-h-full">{children}</body>
+    </html>
+  );
+}

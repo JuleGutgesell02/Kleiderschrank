@@ -4,31 +4,40 @@ Ein Seminarprojekt unserer Vierergruppe: eine App, in der man die eigene Kleidun
 
 ## Projektstand
 
-| Phase | Inhalt | Status |
-| --- | --- | --- |
-| Konzept | Produkt- und Entwicklungsplan | Entwurf, wartet auf Abstimmung |
-| Phase 0 | Einrichtung (Next.js, Supabase, Vercel) | Offen |
-| Phase 1 | Design-System und Klick-Entwürfe | Offen |
-| Phase 2 | Konto und Datenbank | Offen |
-| Phase 3 | Foto-Upload und KI-Erkennung | Offen |
-| Phase 4 | Kleiderschrank und Filter | Offen |
-| Phase 5 | Onboarding und Profil | Offen |
-| Phase 6 | Wetter und Outfit-Generator | Offen |
-| Phase 7 | Austauschen, Speichern, Favoriten | Offen |
-| Phase 8 | Feinschliff und Test | Offen |
+Die erste Version der App ist programmiert (Phasen 0–7, Teile von Phase 8). Sie läuft ohne Einrichtung im **Demo-Modus**. Details und offene Aufgaben: [MVP-Plan, Abschnitt 0](MVP-PLAN.md#0-stand-der-umsetzung).
+
+**Als Nächstes:** [Einrichtung Schritt für Schritt](docs/einrichtung.md) (Vercel, Supabase, kostenlose KI).
 
 ## Dokumente
 
 - [Produkt- und Entwicklungsplan](docs/produktplan.md): Konzept, Zielgruppen, Funktionen, MVP, User Journey, Seitenstruktur, Design, Technik, Datenstruktur und Phasen.
+- [Einrichtung Schritt für Schritt](docs/einrichtung.md): Vercel, Supabase, KI-Schlüssel, Kosten im Blick.
 - [Architektur-Skizze](docs/architektur.png)
 
-## Geplante Technik
+## Technik
 
-- **Frontend:** Next.js (React, TypeScript) mit Tailwind CSS, als mobile Web-App (PWA)
-- **Backend, Datenbank, Login, Bilder:** Supabase
-- **KI:** ein multimodales Sprachmodell für Bilderkennung und Outfit-Vorschläge (Anbieter noch offen)
-- **Wetter:** Open-Meteo
-- **Veröffentlichung:** Vercel
+- **Frontend:** Next.js 16 (React, TypeScript) mit Tailwind CSS, als mobile Web-App (PWA)
+- **Backend, Datenbank, Login, Fotos:** Supabase (Region Frankfurt)
+- **KI:** austauschbar über `lib/ai/` – Mistral (kostenlos, Standard), Gemini oder Anthropic
+- **Wetter:** Open-Meteo (kostenlos, ohne Schlüssel)
+- **Veröffentlichung:** Vercel (Hobby, Region Frankfurt)
+
+## Für Entwicklerinnen: Wo liegt was?
+
+| Ordner | Inhalt |
+| --- | --- |
+| `app/` | Seiten der App. Jede Adresse ist ein Ordner, z. B. `app/(app)/schrank/` = `/schrank` |
+| `app/api/ki/` | Server-Funktionen für die KI (Foto analysieren, Outfits, Verbrauch). Nur hier werden geheime Schlüssel benutzt |
+| `components/` | Bausteine der Oberfläche (Teil-Kachel, Outfit-Karte, Bottom Sheet …) |
+| `lib/ai/` | Übersetzer-Schicht zur KI: ein Ordner `anbieter/` pro KI-Anbieter, `prompts.ts` mit den Anweisungen an die KI |
+| `lib/outfit/regeln.ts` | Feste Outfit-Regeln (Vorfiltern, Prüfen, Tauschen, Vorschläge ohne KI) |
+| `lib/daten/` | Datenzugriff: Supabase oder Demo-Modus (Browser-Speicher) |
+| `lib/texte/de.ts` | Alle Texte und Auswahllisten der App (für spätere Übersetzungen) |
+| `lib/stiltest.ts` | Karten für den Stil-Test (hier kommen die 30 Stil-Bilder hinein) |
+| `supabase/migrations/` | Datenbank-Tabellen und Zugriffsregeln |
+| `tests/` | Automatische Tests der Logik |
+
+Lokal starten (optional, braucht Node.js 22): `npm install`, dann `npm run dev` und http://localhost:3000 öffnen. Tests: `npm test`.
 
 ## Wie wir mit GitHub arbeiten
 
