@@ -41,6 +41,7 @@ Alles, was diese Kette nicht braucht, kommt später.
 | Konto | Registrierung und Login per E-Mail, Passwort vergessen |
 | Onboarding | Stil-Test per Wischen (ca. 30 Stil-Bilder, links = gefällt nicht, rechts = gefällt), Lieblingsfarben, No-Gos, typische Anlässe, Wohnort fürs Wetter |
 | Kleiderschrank | Foto aufnehmen oder aus der Galerie wählen, KI erkennt Kategorie, Unterkategorie, Farbe, Muster, Material und Stil, Prüf-Formular mit Hinweis „Bitte kurz gegenchecken“ |
+| Kleiderschrank | Optional: Barcode oder QR-Code vom Etikett scannen. Die Nummer wird am Teil gespeichert (z. B. um doppelte Teile zu erkennen), die Angaben zum Teil kommen weiterhin aus dem Foto |
 | Kleiderschrank | Anlass wählt die Person selbst (die KI schlägt keinen Anlass vor) |
 | Kleiderschrank | Raster-Ansicht nach Kategorien, Detailseite, Bearbeiten, Löschen, Fortschritt bis 5 / 5 / 2 |
 | Kleiderschrank | Hintergrund des eigenen Kleiderschranks aus wenigen vorgegebenen Farben wählen (einfache Personalisierung) |
@@ -54,7 +55,7 @@ Alles, was diese Kette nicht braucht, kommt später.
 | Funktion | Warum später |
 | --- | --- |
 | Hintergrund-Freistellung der Fotos | Sieht schön aus, ist zum Testen der Idee aber nicht nötig. Optional in Phase 8. |
-| Scannen von Artikelnummer, Barcode oder QR-Code | Siehe [Abschnitt 4](#4-prüfung-passt-alles-zusammen-risiken-und-kosten): Ein Barcode enthält keine Angaben zum Kleidungsstück, dafür bräuchten wir eine Produktdatenbank. Empfehlung: später. |
+| Kleidungsdaten automatisch aus dem Barcode laden | Dafür bräuchten wir eine Produktdatenbank der Händler, die es frei nicht gibt. Im MVP speichern wir nur die gescannte Nummer. |
 | Mehrere Teile auf einem Foto | Erhöht die Fehlerquote der KI deutlich. |
 | Login mit Google oder Apple | E-Mail reicht für den Test. |
 | Daumen hoch/runter, KI lernt daraus | Lohnt sich erst bei regelmäßiger Nutzung. |
@@ -76,6 +77,7 @@ Alles, was diese Kette nicht braucht, kommt später.
 | Sprache | Nur Deutsch | Alle Texte liegen zentral in einer Datei, damit Englisch später leicht dazukommt. |
 | Recht | Datenschutzerklärung und Impressum vor dem öffentlichen Start | Für den Freundeskreis-Test reicht ein kurzer Datenschutzhinweis mit Einwilligung (Phase 8). |
 | Konten | Gemeinsame Teamkonten bei Supabase, Vercel und Anthropic | Eine gemeinsame Team-E-Mail ist überall Eigentümerin, zusätzlich werden die Teammitglieder eingeladen, wo das kostenlos geht (siehe [Abschnitt 3](#gemeinsame-teamkonten-so-richten-wir-sie-ein)). |
+| Barcode/QR-Scan | Im MVP (Entscheidung vom 9. Dezember 2026) | Optionaler Scan in Phase 3. Die Nummer wird gespeichert, erkannt wird das Teil weiterhin über das Foto. |
 | Hintergrund-Freistellung | Nicht im MVP, optional in Phase 8 | Fotos vor hellem Hintergrund mit gleichmäßigem Licht reichen. |
 
 ---
@@ -180,7 +182,7 @@ So hängt kein Konto an einer einzelnen Person, und jede von euch kommt an alles
 | 2 | **Vercel-Team im Hobby-Plan** | Der kostenlose Plan kennt keine Team-Mitglieder und ist nur für nicht-kommerzielle Nutzung gedacht. | Gemeinsamer Login über die Team-E-Mail. Für ein Seminarprojekt ist der Hobby-Plan passend. Wird die App kommerziell, Wechsel auf Pro (20 $/Monat pro Person). |
 | 3 | **Öffentliches Repository** | Das Repository ist öffentlich. Das ist gut für Vercel (Zusammenarbeit kostenlos), aber jeder kann den Code und diesen Plan lesen. | Niemals Schlüssel oder Passwörter ins Repository. Die Datei `.env.local` steht in `.gitignore`. Wenn ihr es lieber privat wollt: geht, aber dann darf im Hobby-Plan nur die Vercel-Kontoinhaberin Änderungen veröffentlichen. |
 | 4 | **Supabase pausiert** | Kostenlose Projekte werden nach 1 Woche ohne Nutzung pausiert. | In Testphasen kein Problem. Nach einer Pause im Dashboard auf „Restore“ klicken. |
-| 5 | **Barcode/QR-Code scannen** (laut Tabelle MVP) | Auf Etiketten steht meist nur eine EAN-Nummer. Sie verrät nicht, was das Teil ist. Dafür bräuchten wir eine Produktdatenbank der Händler, die es frei nicht gibt. | Empfehlung: aus dem MVP nehmen und später prüfen. Bitte bestätigen (offene Frage 1). |
+| 5 | **Barcode/QR-Code scannen** (im MVP) | Auf Etiketten steht meist nur eine EAN-Nummer. Sie verrät nicht, was das Teil ist, dafür bräuchten wir eine Produktdatenbank der Händler. Außerdem unterstützt Safari auf dem iPhone die eingebaute Barcode-Erkennung des Browsers nicht. | Scan als optionaler Zusatz zum Foto: Wir nutzen eine kostenlose Scan-Bibliothek, die auf iPhone und Android läuft, und speichern die Nummer (bzw. den Link aus dem QR-Code) am Teil. Die Angaben kommen weiter aus dem Foto. Später kann eine Produktdatenbank angebunden werden. |
 | 6 | **Religion und Kopftuch im Onboarding** | Angaben zur Religion sind nach DSGVO besonders geschützte Daten (Art. 9). Das bedeutet zusätzliche Pflichten. | Nicht nach Religion fragen, sondern neutral nach Kleidungswünschen: z. B. „Ich bevorzuge bedeckte Schultern / lange Ärmel / lange Röcke / Kopfbedeckung passend kombinieren“. Das reicht der KI und ist datenschutzrechtlich einfacher. |
 | 7 | **Stil-Test mit 30 Bildern** | Die Bilder brauchen Nutzungsrechte. Fremde Fotos aus dem Internet dürfen wir nicht einfach verwenden. | Eigene Fotos machen oder Bilder mit freier Lizenz (z. B. Unsplash) nutzen und Quelle notieren. Jedes Bild bekommt 1–2 Stil-Etiketten. Das Ergebnis wird per Regel berechnet, das kostet keine KI. |
 | 8 | **KI-Daten in den USA** | Fotos werden zur Analyse an Anthropic (USA) geschickt. | In der Datenschutzerklärung nennen, Einwilligung beim Registrieren. Fotos zeigen nur Kleidung, keine Personen (Hinweis in der App). |
@@ -248,6 +250,8 @@ Jede Phase endet mit etwas, das ihr im Browser ausprobieren könnt. Jede Phase b
 | Kamera oder Galerie, Foto im Handy auf ca. 1200 px verkleinern, hochladen | Claude |
 | KI-Schicht `lib/ai/` mit Anbieter Anthropic (austauschbar) | Claude |
 | Prüf-Formular mit vorausgefüllten Werten und Hinweis „Bitte gegenchecken“, Anlass wählt die Person selbst | Claude |
+| Optionaler Barcode/QR-Scan vom Etikett, Nummer wird am Teil gespeichert (Feld `barcode`) | Claude |
+| Scan an echten Etiketten auf iPhone und Android testen | Team |
 | Jeden KI-Aufruf mit Tokens und Kosten in `ai_usage` speichern | Claude |
 | Tageslimit pro Person (z. B. 40 Fotos) | Claude |
 | Test-Skript, das dieselben 20 Fotos mit mehreren Modellen auswertet und eine Tabelle erstellt | Claude |
@@ -420,7 +424,7 @@ Keine Abfrage von Religion oder anderen besonders geschützten Daten (siehe Absc
 
 | # | Frage | Empfehlung |
 | --- | --- | --- |
-| 1 | Barcode/QR-Scan im MVP oder später? | Später, weil ein Barcode keine Angaben zum Kleidungsstück liefert. |
+| 1 | Wofür nutzen wir die gescannte Nummer nach dem MVP? | Prüfen, ob es eine bezahlbare Produktdatenbank gibt, die aus der Nummer Marke und Artikel liefert. |
 | 2 | Onboarding: „Kopftuch/Religion“ durch neutrale Kleidungswünsche ersetzen? | Ja (DSGVO Art. 9). |
 | 3 | Welches Claude-Modell nutzen wir? | Entscheidung nach dem 20-Foto-Test. Vermutung: Sonnet 5.5 für Fotos, für Outfits vielleicht schon Haiku 5.5. |
 | 4 | Woher kommen die 30 Stil-Bilder? | Eigene Fotos oder Unsplash mit notierter Quelle. |
@@ -443,6 +447,6 @@ In grober Reihenfolge nach Nutzen:
 7. Mehrere Teile auf einem Foto erkennen
 8. Freitextsuche („blaue Jeans“)
 9. Login mit Google oder Apple, Dunkelmodus, Englisch
-10. Barcode/QR-Scan, falls sich eine Produktdatenbank findet
+10. Produktdaten automatisch aus dem gescannten Barcode laden, falls sich eine Produktdatenbank findet
 11. Outfits teilen, Freunde
 12. Native App in App Store und Play Store (gleiche Datenbank, gleiche KI-Logik)
