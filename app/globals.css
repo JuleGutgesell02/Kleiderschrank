@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/* Design-System laut UX/UI-Konzept: "Ruhiger Ankleideraum statt Schaufenster" */
+@theme {
+  --color-leinen: #f7f4ef; /* Seitenhintergrund */
+  --color-flaeche: #ffffff; /* Karten, Bild-Kacheln */
+  --color-kirsche: #642d38; /* Dark Cherry: Überschriften und Text */
+  --color-taupe: #8a7f76; /* Hinweise, Beschriftungen */
+  --color-sand: #e6e0d8; /* Linien, Rahmen */
+  --color-mauve: #a96f7c; /* Akzent: Hauptknöpfe, aktive Reiter, Herz */
+  --color-rosa: #ead2d7; /* Vintage Pink: ausgewählte Filter-Chips */
+  --color-terrakotta: #b5654a; /* Fehler, Löschen */
+
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --radius-karte: 16px;
+
+  --text-seitentitel: 28px;
+  --text-abschnitt: 20px;
+  --text-beschriftung: 13px;
+}
+
+html,
+body {
+  background: var(--color-leinen);
+  color: var(--color-kirsche);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Wiederverwendbare Bausteine */
+@layer components {
+  .knopf {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-mauve px-6 font-medium text-white transition active:scale-[0.98] disabled:opacity-50;
+  }
+  .knopf-zweit {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sand bg-flaeche px-6 font-medium text-kirsche transition active:scale-[0.98] disabled:opacity-50;
+  }
+  .knopf-text {
+    @apply inline-flex items-center gap-1 font-medium text-mauve underline-offset-4 hover:underline;
+  }
+  .chip {
+    @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-sand bg-flaeche px-4 text-sm text-kirsche transition;
+  }
+  .chip[aria-pressed="true"],
+  .chip-aktiv {
+    @apply border-rosa bg-rosa;
+  }
+  .karte {
+    @apply rounded-[16px] border border-sand bg-flaeche;
+  }
+  .eingabe {
+    @apply min-h-12 w-full rounded-[12px] border border-sand bg-flaeche px-4 text-kirsche outline-none placeholder:text-taupe focus:border-mauve;
+  }
+  .beschriftung {
+    @apply text-[13px] text-taupe;
+  }
+}
+
+@keyframes atmen {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.atmen {
+  animation: atmen 1.8s ease-in-out infinite;
+}
+
+@keyframes hochschieben {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.hochschieben {
+  animation: hochschieben 0.25s ease-out;
+}
