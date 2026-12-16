@@ -38,12 +38,12 @@ export const STIL_KARTEN: StilKarte[] = [
   { id: "s1", stile: ["sportlich"], titel: "Mantel & Cap", beschreibung: "Langer Mantel, Jogginghose, Cap, Chunky Sneaker.", bild: "/stil/sportlich-1.jpg", farbe: "#FFFFFF" },
   { id: "v1", stile: ["vintage"], titel: "Boho-Vintage", beschreibung: "Schwarzes Top, weiter Rock, Lederhandtasche.", bild: "/stil/vintage-1.jpg", farbe: "#FFFFFF" },
   { id: "c2", stile: ["casual"], titel: "Strickjacke & Boots", beschreibung: "Braune Strickjacke, weiße Jeans, Lammfell-Boots.", bild: "/stil/casual-2.jpg", farbe: "#FFFFFF" },
-  { id: "m2", stile: ["minimalistisch"], titel: "Capsule", beschreibung: "Schwarz, Weiß, Beige, Denim: viele Kombis.", bild: "/stil/minimalistisch-2.jpg", farbe: "#FFFFFF" },
+  { id: "m2", stile: ["minimalistisch"], titel: "Grau & Weiß", beschreibung: "Grauer Strick, weiße Hose, Ballerinas.", bild: "/stil/minimalistisch-2.jpg", farbe: "#FFFFFF" },
   { id: "e2", stile: ["elegant"], titel: "Ton in Ton", beschreibung: "Creme-Strick, weiße Hose, Slingbacks.", bild: "/stil/elegant-2.jpg", farbe: "#FFFFFF" },
   { id: "st2", stile: ["streetwear"], titel: "Y2K-Street", beschreibung: "Print-Shirt, Baggy Jeans, Nieten, Skate-Sneaker.", bild: "/stil/streetwear-2.jpg", farbe: "#FFFFFF" },
-  { id: "b2", stile: ["boho"], titel: "Leo & Fransen", beschreibung: "Leo-Mantel, bestickte Jeans mit Fransen, Ballerinas.", bild: "/stil/boho-2.jpg", farbe: "#FFFFFF" },
+  { id: "b2", stile: ["boho"], titel: "Muster-Jacke & Jeans", beschreibung: "Bunte Steppjacke, Tanktop, Jeans, gelbe Sneaker.", bild: "/stil/boho-2.jpg", farbe: "#FFFFFF" },
   { id: "s2", stile: ["sportlich"], titel: "Fleece & Sneaker", beschreibung: "Fleecejacke, Flared Leggings, Sneaker.", bild: "/stil/sportlich-2.jpg", farbe: "#FFFFFF" },
-  { id: "v2", stile: ["vintage"], titel: "Y2K-Mix", beschreibung: "Schiebermütze, Cropped-Jacke, Low-Rise-Jeans.", bild: "/stil/vintage-2.jpg", farbe: "#FFFFFF" },
+  { id: "v2", stile: ["vintage"], titel: "Leo & Fransen", beschreibung: "Leo-Mantel, bestickte Jeans mit Fransen, Ballerinas.", bild: "/stil/vintage-2.jpg", farbe: "#FFFFFF" },
 ];
 
 /** Auswertung per Regel (kostet keine KI): Stile mit den meisten "Gefällt mir". */
