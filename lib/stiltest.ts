@@ -1,7 +1,8 @@
 // Karten für den Stil-Test (Wischen wie bei einer Dating-App).
-// TODO Team: Pro Karte ein Foto in public/stil/ ablegen (eigene Fotos oder frei lizenziert,
-// z. B. Unsplash, Quelle notieren!) und unten bei "bild" eintragen, z. B. "/stil/casual-1.jpg".
-// Ziel laut MVP-Plan: ca. 30 Karten, jede mit 1–2 Stilen. Ohne Bild zeigt die App eine Text-Karte.
+// Bilder liegen in public/stil/ (900×1200, 3:4). Auswahl: 2 Bilder pro Stil, vom Team zugeordnet
+// (Übersicht: Projektdateien/stiltest/stil-zuordnung.jpg). "Klassisch" ist im Test mit "Elegant" zusammengelegt.
+// Achtung: Die Collagen stammen von Pinterest/TikTok. Für Tests ok, vor einem öffentlichen Start
+// durch eigene oder frei lizenzierte Bilder ersetzen (oder Erlaubnis einholen).
 import type { Stil } from "@/lib/texte/de";
 
 export type StilKarte = {
@@ -26,25 +27,23 @@ export const STIL_STICHWORTE: Record<Stil, string> = {
   vintage: "retro · nostalgisch · einzigartig",
 };
 
-// titel/beschreibung sind nur interne Notizen für das Team (welches Foto passt),
-// angezeigt werden Stilname und Stichworte.
+// titel/beschreibung sind nur interne Notizen für das Team (was auf dem Bild ist),
+// angezeigt werden Bild, Stilname und Stichworte.
 export const STIL_KARTEN: StilKarte[] = [
-  { id: "c1", stile: ["casual"], titel: "Jeans & Lieblingsshirt", beschreibung: "Gerade Jeans, weißes T-Shirt, Sneaker. Unkompliziert und immer passend.", farbe: "#E3E8EE" },
-  { id: "c2", stile: ["casual", "minimalistisch"], titel: "Strick & Chino", beschreibung: "Weicher Pullover in Creme, beige Chino, cleane Ledersneaker.", farbe: "#EDE4D6" },
-  { id: "m1", stile: ["minimalistisch"], titel: "Schwarz-Weiß", beschreibung: "Klare Schnitte, wenige Farben, keine Muster. Weniger ist mehr.", farbe: "#F1F1F1" },
-  { id: "m2", stile: ["minimalistisch", "elegant"], titel: "Ton in Ton", beschreibung: "Sandfarbene Hose, passender Strick, feiner Mantel. Ruhig und edel.", farbe: "#E8DFD3" },
-  { id: "e1", stile: ["elegant"], titel: "Blazer & Bluse", beschreibung: "Taillierter Blazer, Seidenbluse, Stoffhose und Loafer.", farbe: "#F4E6E9" },
-  { id: "e2", stile: ["elegant", "klassisch"], titel: "Kleines Schwarzes", beschreibung: "Schlichtes Kleid, Pumps, kleine Clutch. Für Abende mit Anlass.", farbe: "#E9E1E3" },
-  { id: "s1", stile: ["sportlich"], titel: "Athleisure", beschreibung: "Leggings oder Jogger, Hoodie, Laufschuhe. Bequem und aktiv.", farbe: "#E5EBE1" },
-  { id: "s2", stile: ["sportlich", "streetwear"], titel: "Track Suit", beschreibung: "Trainingsjacke im Retro-Look, weite Hose, Chunky Sneaker.", farbe: "#E1E7EC" },
-  { id: "st1", stile: ["streetwear"], titel: "Oversize", beschreibung: "Weiter Hoodie, Cargohose, Cap und auffällige Sneaker.", farbe: "#E6E3EC" },
-  { id: "st2", stile: ["streetwear", "casual"], titel: "Grafik-Shirt", beschreibung: "Print-Shirt, Baggy Jeans, offenes Flanellhemd darüber.", farbe: "#ECE6DF" },
-  { id: "b1", stile: ["boho"], titel: "Fließend & verspielt", beschreibung: "Maxirock mit Blumenmuster, Häkeltop, Sandalen, viel Schmuck.", farbe: "#F3E7DA" },
-  { id: "b2", stile: ["boho", "vintage"], titel: "Festival", beschreibung: "Wildlederjacke mit Fransen, Jeansshorts, Boots.", farbe: "#EEDFCF" },
-  { id: "k1", stile: ["klassisch"], titel: "Trenchcoat-Tag", beschreibung: "Beiger Trench, Streifenshirt, dunkle Jeans, Ballerinas.", farbe: "#EFE8DC" },
-  { id: "k2", stile: ["klassisch", "elegant"], titel: "Preppy", beschreibung: "Hemdbluse, Pullunder, Faltenrock oder Chino, Loafer.", farbe: "#E4E9E4" },
-  { id: "v1", stile: ["vintage"], titel: "70er-Jahre", beschreibung: "Schlaghose, Rollkragen, Erdtöne und große Sonnenbrille.", farbe: "#EBDCCB" },
-  { id: "v2", stile: ["vintage", "casual"], titel: "Second-Hand-Mix", beschreibung: "College-Jacke, Mom-Jeans, alte Converse.", farbe: "#E9E2D6" },
+  { id: "c1", stile: ["casual"], titel: "Ringelshirt & Jeans", beschreibung: "Streifen-Longsleeve, graue Jeans, Clogs.", bild: "/stil/casual-1.jpg", farbe: "#FFFFFF" },
+  { id: "m1", stile: ["minimalistisch"], titel: "Creme & Denim", beschreibung: "Rollkragen in Creme, dunkle Jeans, Ballerinas.", bild: "/stil/minimalistisch-1.jpg", farbe: "#FFFFFF" },
+  { id: "e1", stile: ["elegant"], titel: "Caban & Karoschal", beschreibung: "Schwarzer Caban, Strick, weiße Hose, Ballerinas.", bild: "/stil/elegant-1.jpg", farbe: "#FFFFFF" },
+  { id: "st1", stile: ["streetwear"], titel: "Zip-Strick & Jeans", beschreibung: "Grauer Zip-Pullover, weite Jeans, Retro-Sneaker.", bild: "/stil/streetwear-1.jpg", farbe: "#FFFFFF" },
+  { id: "b1", stile: ["boho"], titel: "Wildleder & Rot", beschreibung: "Wildlederblazer, rotes Shirt, Wide-Leg-Jeans, Boots.", bild: "/stil/boho-1.jpg", farbe: "#FFFFFF" },
+  { id: "s1", stile: ["sportlich"], titel: "Mantel & Cap", beschreibung: "Langer Mantel, Jogginghose, Cap, Chunky Sneaker.", bild: "/stil/sportlich-1.jpg", farbe: "#FFFFFF" },
+  { id: "v1", stile: ["vintage"], titel: "Boho-Vintage", beschreibung: "Schwarzes Top, weiter Rock, Lederhandtasche.", bild: "/stil/vintage-1.jpg", farbe: "#FFFFFF" },
+  { id: "c2", stile: ["casual"], titel: "Strickjacke & Boots", beschreibung: "Braune Strickjacke, weiße Jeans, Lammfell-Boots.", bild: "/stil/casual-2.jpg", farbe: "#FFFFFF" },
+  { id: "m2", stile: ["minimalistisch"], titel: "Capsule", beschreibung: "Schwarz, Weiß, Beige, Denim: viele Kombis.", bild: "/stil/minimalistisch-2.jpg", farbe: "#FFFFFF" },
+  { id: "e2", stile: ["elegant"], titel: "Ton in Ton", beschreibung: "Creme-Strick, weiße Hose, Slingbacks.", bild: "/stil/elegant-2.jpg", farbe: "#FFFFFF" },
+  { id: "st2", stile: ["streetwear"], titel: "Y2K-Street", beschreibung: "Print-Shirt, Baggy Jeans, Nieten, Skate-Sneaker.", bild: "/stil/streetwear-2.jpg", farbe: "#FFFFFF" },
+  { id: "b2", stile: ["boho"], titel: "Leo & Fransen", beschreibung: "Leo-Mantel, bestickte Jeans mit Fransen, Ballerinas.", bild: "/stil/boho-2.jpg", farbe: "#FFFFFF" },
+  { id: "s2", stile: ["sportlich"], titel: "Fleece & Sneaker", beschreibung: "Fleecejacke, Flared Leggings, Sneaker.", bild: "/stil/sportlich-2.jpg", farbe: "#FFFFFF" },
+  { id: "v2", stile: ["vintage"], titel: "Y2K-Mix", beschreibung: "Schiebermütze, Cropped-Jacke, Low-Rise-Jeans.", bild: "/stil/vintage-2.jpg", farbe: "#FFFFFF" },
 ];
 
 /** Auswertung per Regel (kostet keine KI): Stile mit den meisten "Gefällt mir". */

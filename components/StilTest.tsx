@@ -82,11 +82,11 @@ function Karte({ karte }: { karte: StilKarte }) {
     <div className="relative aspect-[3/4] overflow-hidden rounded-[16px] border border-sand bg-flaeche" style={{ background: karte.farbe }}>
       {karte.bild && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={karte.bild} alt={stilName} className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+        <img src={karte.bild} alt={stilName} className="absolute inset-x-0 top-0 h-[calc(100%-92px)] w-full object-contain pt-3" draggable={false} />
       )}
-      <div className={`absolute inset-x-0 bottom-0 p-6 ${karte.bild ? "bg-gradient-to-t from-black/55 to-transparent pt-16 text-white" : ""}`}>
-        <h3 className={`text-[30px] leading-tight ${karte.bild ? "text-white" : ""}`}>{stilName}</h3>
-        <p className={`mt-1 text-sm ${karte.bild ? "text-white/90" : "text-taupe"}`}>{stichworte}</p>
+      <div className={`absolute inset-x-0 bottom-0 ${karte.bild ? "px-6 pb-4" : "p-6"}`}>
+        <h3 className="text-[30px] leading-tight">{stilName}</h3>
+        <p className="mt-1 text-sm text-taupe">{stichworte}</p>
       </div>
     </div>
   );
