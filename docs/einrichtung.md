@@ -74,19 +74,20 @@ Fertig: Jetzt gibt es auf eurer Seite „Konto erstellen“. Bis Schritt 5 erled
 
 ---
 
-## 4. KI (vorerst ausgeschaltet)
+## 4. KI mit Mistral (Guthaben)
 
-Stand 16. Dezember 2026: Mistral hat den kostenlosen API-Plan abgeschafft, und Googles kostenlose Gemini-Stufe ist für Apps in der EU nicht erlaubt. Es gibt also keine kostenlose KI mehr, die wir nutzen dürfen. Ihr habt entschieden, vorerst nichts zu bezahlen.
+Stand 16. Dezember 2026: Mistral hat den kostenlosen API-Plan abgeschafft, und Googles kostenlose Gemini-Stufe ist für Apps in der EU nicht erlaubt. Ihr habt entschieden, bei Mistral einmalig **10 €** Guthaben aufzuladen (das ist dort der Mindestbetrag).
 
-**So stellt ihr die KI aus:** In Vercel → **Settings** → **Environment Variables** bei `AI_PROVIDER` auf die drei Punkte → **Edit**, den Wert `mistral` durch `aus` ersetzen, **Save**, dann **Redeploy**. Den Eintrag `MISTRAL_API_KEY` könnt ihr stehen lassen, er wird nicht benutzt und kostet nichts.
+1. Auf [admin.mistral.ai](https://admin.mistral.ai) unter **Abonnement** bei „API Pay-as-you-go“ auf **Aktivieren**, 10 € Guthaben aufladen, automatisches Nachladen **ausschalten**.
+2. Links auf **API Keys** → **Create new key**, Name `kleiderschrank-prod`. Den Schlüssel kopieren (er wird nur einmal angezeigt).
+3. In Vercel → **Settings** → **Environment Variables**: `AI_PROVIDER` = `mistral` und `MISTRAL_API_KEY` = euer Schlüssel.
+4. **Redeploy** ausführen.
 
-Danach füllt ihr beim Hinzufügen die Angaben selbst aus, und die Outfits kommen aus festen Regeln.
+Kontrolle: In der App unter **Profil** steht bei „KI-Nutzung heute“ jetzt `mistral · mistral-small-latest`.
 
-**Später wieder einschalten (nur mit eurer Zustimmung, kostet Geld):**
-1. Auf [admin.mistral.ai](https://admin.mistral.ai) unter **Abonnement** bei „API Pay-as-you-go“ auf **Aktivieren**, kleines Guthaben aufladen (z. B. 5 €), automatisches Nachladen **ausschalten**.
-2. In Vercel `AI_PROVIDER` wieder auf `mistral` setzen und **Redeploy**.
+**Kosten:** Ein Foto kostet etwa 0,05 Cent, ein Outfit-Vorschlag etwa 0,1 Cent. 10 € reichen für rund 20.000 Fotos. Die Bremse in der App (höchstens 2.000 KI-Anfragen im Monat) begrenzt den Verbrauch auf etwa 2 € im Monat.
 
-Ein Foto kostet dann etwa 0,05 Cent, 5 € reichen also für mehrere tausend Fotos. Die Tageslimits in der App gelten zusätzlich.
+**KI ausschalten** (z. B. wenn das Guthaben leer ist): `AI_PROVIDER` auf `aus` setzen und **Redeploy**. Dann füllt man die Angaben selbst aus, und Outfits kommen aus festen Regeln.
 
 **Gut zu wissen:**
 - Der Anbieter lässt sich mit einer einzigen Einstellung wechseln: `AI_PROVIDER` = `mistral`, `gemini` oder `anthropic` und der passende Schlüssel (`MISTRAL_API_KEY`, `GEMINI_API_KEY` bzw. `ANTHROPIC_API_KEY`).
