@@ -75,7 +75,13 @@ export default function Hinzufuegen() {
       } else {
         setMerkmale(LEER);
         setKiVorschlag(null);
-        setHinweis(d.fehler === "tageslimit" || d.fehler === "monatslimit" ? T.hinzufuegen.limit : T.hinzufuegen.fehlerKi);
+        setHinweis(
+          d.fehler === "ki_aus"
+            ? T.hinzufuegen.ohneKi
+            : d.fehler === "tageslimit" || d.fehler === "monatslimit"
+              ? T.hinzufuegen.limit
+              : T.hinzufuegen.fehlerKi,
+        );
       }
     } catch {
       setHinweis(T.hinzufuegen.fehlerKi);
@@ -171,7 +177,7 @@ export default function Hinzufuegen() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={vorschau} alt="Dein Foto" className="mx-auto aspect-[3/4] w-48 rounded-[16px] border border-sand bg-flaeche object-cover" />
           )}
-          {hinweis ? <Meldung art="fehler">{hinweis}</Meldung> : <Meldung art="info">{T.hinzufuegen.gegenchecken}</Meldung>}
+          {hinweis ? <Meldung art={hinweis === T.hinzufuegen.ohneKi ? "info" : "fehler"}>{hinweis}</Meldung> : <Meldung art="info">{T.hinzufuegen.gegenchecken}</Meldung>}
 
           <TeilFormular wert={merkmale} onChange={setMerkmale} />
 

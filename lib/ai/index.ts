@@ -83,7 +83,7 @@ export async function analysiereKleidungsstueck(foto: { base64: string; mime: st
     };
   }
   const { wert, verbrauch } = await messen(anbieter, async () => {
-    const a = await anbieter.frage({ system: SYSTEM_ANALYSE, prompt: PROMPT_ANALYSE, bild: foto, maxTokens: 500 });
+    const a = await anbieter.frage({ system: SYSTEM_ANALYSE, prompt: PROMPT_ANALYSE, bild: foto, maxTokens: 700 });
     return { wert: bereinigeMerkmale(jsonAusText(a.text)), ein: a.inputTokens, aus: a.outputTokens };
   });
   return { merkmale: wert, verbrauch };

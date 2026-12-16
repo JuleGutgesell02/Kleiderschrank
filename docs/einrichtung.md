@@ -74,23 +74,24 @@ Fertig: Jetzt gibt es auf eurer Seite „Konto erstellen“. Bis Schritt 5 erled
 
 ---
 
-## 4. KI-Schlüssel (kostenlos)
+## 4. KI mit Mistral (Guthaben)
 
-Ohne Schlüssel füllt die App das Prüf-Formular mit Beispielwerten, und Outfits kommen aus festen Regeln. Für echte KI-Erkennung empfehlen wir den **kostenlosen „Experiment“-Plan von Mistral AI** (Firma aus Paris):
+Stand 16. Dezember 2026: Mistral hat den kostenlosen API-Plan abgeschafft, und Googles kostenlose Gemini-Stufe ist für Apps in der EU nicht erlaubt. Ihr habt entschieden, bei Mistral einmalig **10 €** Guthaben aufzuladen (das ist dort der Mindestbetrag).
 
-1. Öffnet [console.mistral.ai](https://console.mistral.ai) und registriert euch mit der Team-E-Mail.
-2. Wählt den Plan **Experiment** (kostenlos). Mistral fragt nach einer Handynummer zur Bestätigung. Eine Kreditkarte ist nicht nötig.
-3. Links auf **API Keys** → **Create new key**, Name `kleiderschrank-prod`. Den Schlüssel kopieren (er wird nur einmal angezeigt).
-4. In Vercel → **Settings** → **Environment Variables** zwei Einträge anlegen:
-   - `AI_PROVIDER` = `mistral`
-   - `MISTRAL_API_KEY` = euer Schlüssel
-5. Wie oben **Redeploy** ausführen.
+1. Auf [admin.mistral.ai](https://admin.mistral.ai) unter **Abonnement** bei „API Pay-as-you-go“ auf **Aktivieren**, 10 € Guthaben aufladen, automatisches Nachladen **ausschalten**.
+2. Links auf **API Keys** → **Create new key**, Name `kleiderschrank-prod`. Den Schlüssel kopieren (er wird nur einmal angezeigt).
+3. In Vercel → **Settings** → **Environment Variables**: `AI_PROVIDER` = `mistral` und `MISTRAL_API_KEY` = euer Schlüssel.
+4. **Redeploy** ausführen.
 
 Kontrolle: In der App unter **Profil** steht bei „KI-Nutzung heute“ jetzt `mistral · mistral-small-latest`.
 
+**Kosten:** Ein Foto kostet etwa 0,05 Cent, ein Outfit-Vorschlag etwa 0,1 Cent. 10 € reichen für rund 20.000 Fotos. Die Bremse in der App (höchstens 2.000 KI-Anfragen im Monat) begrenzt den Verbrauch auf etwa 2 € im Monat.
+
+**KI ausschalten** (z. B. wenn das Guthaben leer ist): `AI_PROVIDER` auf `aus` setzen und **Redeploy**. Dann füllt man die Angaben selbst aus, und Outfits kommen aus festen Regeln.
+
 **Gut zu wissen:**
-- Im kostenlosen Plan darf Mistral eure Anfragen (also die Kleidungsfotos) zum Trainieren seiner KI verwenden. Deshalb: nur Kleidung fotografieren, keine Personen, und das im Datenschutzhinweis erwähnen.
-- Später lässt sich der Anbieter mit einer einzigen Einstellung wechseln: `AI_PROVIDER` = `gemini` oder `anthropic` und der passende Schlüssel (`GEMINI_API_KEY` bzw. `ANTHROPIC_API_KEY`).
+- Der Anbieter lässt sich mit einer einzigen Einstellung wechseln: `AI_PROVIDER` = `mistral`, `gemini` oder `anthropic` und der passende Schlüssel (`MISTRAL_API_KEY`, `GEMINI_API_KEY` bzw. `ANTHROPIC_API_KEY`).
+- Nur Kleidung fotografieren, keine Personen.
 
 ---
 
