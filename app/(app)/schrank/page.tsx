@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Meldung } from "@/components/AuthRahmen";
 import { BottomSheet } from "@/components/BottomSheet";
 import { ChipAuswahl } from "@/components/ChipAuswahl";
 import { IconFilter, IconPlus } from "@/components/Icons";
@@ -62,7 +63,7 @@ export default function Schrank() {
         }
       >
         {laedt && !inhalt && <Laden text={T.allgemein.laedt} />}
-        {fehler && <p className="text-terrakotta">{T.allgemein.fehler}</p>}
+        {fehler && <Meldung art="fehler">{T.allgemein.ladeFehler}</Meldung>}
 
         {inhalt && !fortschritt.erreicht && (
           <section className="karte mb-5 p-4">

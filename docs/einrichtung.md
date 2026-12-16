@@ -39,6 +39,8 @@ Euer Supabase-Projekt (Region Frankfurt) gibt es schon. Jetzt kommen die Tabelle
 5. Zurück in Supabase: in das leere Feld klicken, einfügen (Strg+V bzw. Cmd+V).
 6. Unten rechts auf **Run** klicken. Es sollte „Success. No rows returned“ erscheinen. (Falls eine Warnung „destructive operation“ kommt: das ist normal, auf **Run this query** klicken.)
 
+7. Wiederholt die Schritte 3 bis 6 mit der zweiten Datei [`supabase/migrations/20261216000000_rechte_fuer_app.sql`](../supabase/migrations/20261216000000_rechte_fuer_app.sql). Sie gibt die Tabellen für angemeldete Personen frei (seit Mai 2026 macht Supabase das nicht mehr automatisch).
+
 Prüfen: Links auf **Table Editor**. Dort stehen jetzt `profiles`, `clothing_items`, `outfits`, `outfit_items` und `ai_usage`.
 
 ---

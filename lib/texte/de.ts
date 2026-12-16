@@ -245,6 +245,7 @@ export const T = {
   allgemein: {
     laedt: "Lädt …",
     fehler: "Da ist etwas schiefgelaufen. Bitte versuche es noch einmal.",
+    ladeFehler: "Deine Daten konnten nicht geladen werden. Bitte lade die Seite neu. Wenn es so bleibt, ist die Datenbank wahrscheinlich noch nicht vollständig eingerichtet.",
     datenschutz: "Datenschutz",
     impressum: "Impressum",
   },

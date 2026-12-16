@@ -1,8 +1,7 @@
 -- Rechte-Test (für Entwickler): prüft auf einer lokalen PostgreSQL-Datenbank, dass Konto B nichts von Konto A sieht.
--- Ablauf: 1) supabase-nachbau.sql  2) ../migrations/*.sql  3) diese Datei. NICHT in der echten Supabase ausführen.
+-- Ablauf: 1) supabase-nachbau.sql  2) alle ../migrations/*.sql der Reihe nach  3) diese Datei. NICHT in der echten Supabase ausführen.
 \set ON_ERROR_STOP 1
-grant all on all tables in schema public to authenticated;
-grant all on all sequences in schema public to authenticated;
+-- Die Rechte kommen aus ../migrations/20261216000000_rechte_fuer_app.sql (vorher ausführen)
 insert into auth.users (id, email, raw_user_meta_data) values
  ('aaaaaaaa-0000-0000-0000-000000000001','a@x.de','{"display_name":"Anna","privacy_accepted_at":"x"}'),
  ('bbbbbbbb-0000-0000-0000-000000000002','b@x.de','{}');
@@ -31,7 +30,9 @@ do $$ begin
 end $$;
 -- A versucht, eigenes Limit zu löschen
 select set_config('request.jwt.claim.sub','aaaaaaaa-0000-0000-0000-000000000001',false);
-delete from public.ai_usage;
+do $$ begin
+  begin delete from public.ai_usage; exception when others then raise notice 'OK: KI-Verbrauch löschen verboten (%)', sqlerrm; end;
+end $$;
 select 'A KI-Einträge nach Löschversuch: ' || count(*) from public.ai_usage;
 select 'A Teilname: ' || name from public.clothing_items;
 reset role;

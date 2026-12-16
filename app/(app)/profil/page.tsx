@@ -12,7 +12,7 @@ import type { KiVerbrauchHeute, Profil } from "@/lib/typen";
 import { useLaden } from "@/lib/useLaden";
 
 export default function ProfilSeite() {
-  const { daten: inhalt, laedt } = useLaden(async () => {
+  const { daten: inhalt, laedt, fehler: ladeFehler } = useLaden(async () => {
     const [profil, person] = await Promise.all([daten.profil(), daten.person()]);
     return { profil, person };
   });
@@ -34,6 +34,12 @@ export default function ProfilSeite() {
       .catch(() => {});
   }, []);
 
+  if (ladeFehler && !profil)
+    return (
+      <Seite titel={T.profil.titel}>
+        <Meldung art="fehler">{T.allgemein.ladeFehler}</Meldung>
+      </Seite>
+    );
   if ((laedt && !inhalt) || !profil) return <Laden text={T.allgemein.laedt} />;
 
   const setze = <K extends keyof Profil>(k: K, v: Profil[K]) => {
