@@ -22,7 +22,7 @@ export function geminiAnbieter(apiKey: string, modell = "gemini-3.5-flash-lite")
             contents: [{ role: "user", parts }],
             generationConfig: {
               maxOutputTokens: maxTokens,
-              temperature: 0.3,
+              temperature: bild ? 0.1 : 0.3, // Fotos: möglichst genau, Outfits: etwas Abwechslung
               responseMimeType: "application/json",
             },
           }),

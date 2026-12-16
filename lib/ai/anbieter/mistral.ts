@@ -1,4 +1,4 @@
-// Mistral AI (Paris). Kostenloser "Experiment"-Plan verfügbar.
+// Mistral AI (Paris). API mit Prepaid-Guthaben (Pay-as-you-go).
 // Doku: https://docs.mistral.ai/studio-api/conversations/vision
 import { KiFehler, type KiAnbieter, type KiAnfrage } from "../typen";
 
@@ -16,7 +16,7 @@ export function mistralAnbieter(apiKey: string, modell = "mistral-small-latest")
         body: JSON.stringify({
           model: modell,
           max_tokens: maxTokens,
-          temperature: 0.3,
+          temperature: bild ? 0.1 : 0.3, // Fotos: möglichst genau, Outfits: etwas Abwechslung
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: system },

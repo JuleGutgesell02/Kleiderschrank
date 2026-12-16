@@ -7,12 +7,31 @@ const liste = (o: object) => Object.keys(o).join(", ");
 export const SYSTEM_ANALYSE = `Du bist eine erfahrene Modeberaterin und beschreibst Kleidungsstücke auf Fotos für einen digitalen Kleiderschrank.
 Antworte ausschließlich mit einem JSON-Objekt, ohne weiteren Text.`;
 
+// Hilfe zur Unterscheidung häufiger Verwechslungen. Hier können neue Arten ergänzt werden.
+const ARTEN = `- oberteile: t-shirt (kurze Ärmel, dünner Jersey, runder oder V-Ausschnitt), top, tanktop, longsleeve (dünner Jersey, lange Ärmel), bluse, hemd (Kragen und Knopfleiste), pullover (gestrickt oder dicker Stoff, lange Ärmel), rollkragenpullover (hoher Kragen, der den Hals bedeckt oder umgeschlagen ist), hoodie (Kapuze), sweatshirt, strickjacke (offen, Knöpfe oder Reißverschluss), polo
+- hosen: jeans, stoffhose, chino, jogginghose, leggings, shorts, cargohose
+- roecke: minirock, midirock, maxirock, faltenrock, jeansrock
+- kleider: minikleid, midikleid, maxikleid, hemdblusenkleid, strickkleid, jumpsuit
+- jacken_maentel: jeansjacke, lederjacke, blazer, trenchcoat, mantel, daunenjacke, regenjacke, weste
+- schuhe: sneaker, stiefel, stiefeletten, pumps, ballerinas, sandalen, loafer, boots
+- taschen: handtasche, rucksack, umhängetasche, shopper, clutch
+- accessoires: schal, mütze, gürtel, kette, ohrringe, sonnenbrille, cap`;
+
 export const PROMPT_ANALYSE = `Beschreibe das Kleidungsstück auf dem Foto. Es ist genau ein Teil abgebildet.
-Gib ein JSON-Objekt mit genau diesen Feldern zurück:
+
+Schau zuerst genau hin, bevor du die Art festlegst: Wie sehen Kragen bzw. Ausschnitt aus? Wie lang sind die Ärmel?
+Ist der Stoff gestrickt, dünner Jersey, gewebt, Denim oder Leder? Gibt es Knöpfe, Reißverschluss oder Kapuze?
+Ein hoher Kragen, der den Hals bedeckt, bedeutet "rollkragenpullover", auch wenn der Stoff dünn ist. Gestrickter Stoff ist nie ein "t-shirt".
+
+Typische Arten (subcategory) je Kategorie:
+${ARTEN}
+
+Gib ein JSON-Objekt mit genau diesen Feldern zurück, in dieser Reihenfolge:
 {
-  "name": kurzer deutscher Name, max. 4 Wörter (z. B. "Helle Straight-Jeans"),
+  "beobachtung": ein kurzer Satz zu Kragen, Ärmeln und Stoff (z. B. "hoher Rollkragen, lange Ärmel, feiner Strick"),
   "category": eine von [${liste(KATEGORIEN)}],
-  "subcategory": genauere Art auf Deutsch, klein geschrieben (z. B. "jeans", "t-shirt", "sneaker"),
+  "subcategory": die passende Art aus der Liste oben, klein geschrieben; nur wenn nichts passt, ein eigenes deutsches Wort,
+  "name": kurzer deutscher Name, max. 4 Wörter, der zur Art passt (z. B. "Schwarzer Rollkragenpullover"),
   "colors": 1 bis 3 Farben, Hauptfarbe zuerst, nur aus [${liste(FARBEN)}],
   "pattern": eine von [${liste(MUSTER)}],
   "material": geschätztes Material auf Deutsch, klein (z. B. "denim", "baumwolle", "wolle", "leder"),
