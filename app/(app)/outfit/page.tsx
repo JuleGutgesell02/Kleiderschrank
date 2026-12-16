@@ -23,7 +23,7 @@ const ohneBild = ({ bild_url, ...t }: Kleidungsstueck) => t;
 type Ergebnis = OutfitVorschlag & { gespeichertId?: string; favorit?: boolean };
 
 export default function OutfitGenerator() {
-  const { daten: inhalt, laedt, setDaten } = useLaden(async () => {
+  const { daten: inhalt, laedt, setDaten, fehler: ladeFehler } = useLaden(async () => {
     const [teile, profil] = await Promise.all([daten.teile(), daten.profil()]);
     return { teile, profil };
   });
@@ -120,7 +120,9 @@ export default function OutfitGenerator() {
 
   return (
     <Seite titel={T.outfit.titel}>
-      {!outfitMoeglich(teile) ? (
+      {ladeFehler ? (
+        <Meldung art="fehler">{T.allgemein.ladeFehler}</Meldung>
+      ) : !outfitMoeglich(teile) ? (
         <div className="flex flex-col items-center gap-5 py-10 text-center">
           <p className="text-taupe">{T.outfit.zuWenig}</p>
           <Link href="/hinzufuegen" className="knopf">

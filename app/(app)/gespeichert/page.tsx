@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { Meldung } from "@/components/AuthRahmen";
 import { Laden } from "@/components/Laden";
 import { OutfitKarte } from "@/components/OutfitKarte";
 import { Seite } from "@/components/Seite";
@@ -8,7 +9,7 @@ import { ANLAESSE, STILE, T } from "@/lib/texte/de";
 import { useLaden } from "@/lib/useLaden";
 
 export default function Gespeichert() {
-  const { daten: inhalt, setDaten, laedt } = useLaden(async () => {
+  const { daten: inhalt, setDaten, laedt, fehler: ladeFehler } = useLaden(async () => {
     const [outfits, teile] = await Promise.all([daten.outfits(), daten.teile()]);
     return { outfits, teile };
   });
@@ -41,7 +42,9 @@ export default function Gespeichert() {
           {T.gespeichert.favoriten} · {alle.filter((o) => o.is_favorite).length}
         </button>
       </div>
-      {sichtbar.length === 0 ? (
+      {ladeFehler ? (
+        <Meldung art="fehler">{T.allgemein.ladeFehler}</Meldung>
+      ) : sichtbar.length === 0 ? (
         <p className="py-10 text-center text-taupe">{T.gespeichert.leer}</p>
       ) : (
         <div className="flex flex-col gap-6">

@@ -48,7 +48,10 @@ export const supabaseDaten: Datenspeicher = {
 
   async profil() {
     const id = await userId();
-    return pruefe(await sb().from("profiles").select("*").eq("id", id).maybeSingle()) as Profil | null;
+    const profil = pruefe(await sb().from("profiles").select("*").eq("id", id).maybeSingle()) as Profil | null;
+    if (profil) return profil;
+    // Sicherheitsnetz: Fehlt das Profil (z. B. Konto vor der Datenbank angelegt), jetzt anlegen
+    return pruefe(await sb().from("profiles").upsert({ id }).select("*").single()) as Profil;
   },
 
   async profilSpeichern(aenderung) {
