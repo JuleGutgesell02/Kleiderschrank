@@ -30,6 +30,10 @@ export default function Registrieren() {
     });
     setLaeuft(false);
     if (error) return setFehler(fehlerText(error.message));
+    // Gibt es die E-Mail schon, meldet Supabase aus Datenschutzgründen keinen Fehler,
+    // legt aber auch nichts neu an (das alte Passwort bleibt gültig).
+    if (data.user && data.user.identities?.length === 0)
+      return setFehler("Mit dieser E-Mail gibt es schon ein Konto. Bitte melde dich mit deinem bisherigen Passwort an oder nutze „Passwort vergessen“.");
     // Ist die E-Mail-Bestätigung in Supabase ausgeschaltet, sind wir direkt angemeldet
     if (data.session) window.location.href = "/onboarding";
     else setFertig(true);
