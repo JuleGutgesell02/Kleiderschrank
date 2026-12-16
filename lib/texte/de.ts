@@ -180,6 +180,7 @@ export const T = {
     nochEins: "Noch ein Teil",
     zumSchrank: "Zum Schrank",
     fehlerKi: "Die KI konnte das Foto gerade nicht auswerten. Du kannst die Angaben selbst ausfüllen.",
+    ohneKi: "Die automatische Erkennung ist gerade ausgeschaltet. Bitte fülle die Angaben selbst aus.",
     limit: "Für heute ist das Foto-Limit erreicht. Du kannst die Angaben selbst ausfüllen oder morgen weitermachen.",
     doppelt: "Achtung: Ein Teil mit diesem Code ist schon in deinem Schrank.",
   },

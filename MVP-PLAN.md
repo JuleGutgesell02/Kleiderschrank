@@ -48,7 +48,9 @@ Ihr wolltet die KI in der App möglichst kostenlos betreiben. Wir haben die kost
 | Groq Free | Ja | Bildverständnis nur bei einzelnen Modellen, Firma in den USA. |
 | Anthropic (Claude) | Nein, Prepaid | Sehr gute Qualität, kostet aber Guthaben (siehe Abschnitt 8). |
 
-**Empfehlung:** Mit Mistral starten (0 €). Nach dem 20-Foto-Test entscheiden: Reicht die Qualität, bleiben wir dabei. Sonst wechseln wir mit einer Einstellung zu Gemini (bezahlt, sehr günstig) oder Claude. Die Kostenbremsen in der App gelten für jeden Anbieter.
+**Update 16. Dezember 2026:** Mistral bietet den kostenlosen API-Plan nicht mehr an. Die API läuft nur noch mit aufgeladenem Guthaben („Pay-as-you-go“). Das Team hat entschieden, vorerst **nichts zu bezahlen**. Die App läuft deshalb ohne KI (`AI_PROVIDER` = `aus`): Kleidung wird per Hand eingetragen, Outfits kommen aus festen Regeln. Die KI lässt sich später mit einer Einstellung in Vercel wieder einschalten, sobald ihr Guthaben freigebt (z. B. 5 € bei Mistral, etwa 0,05 Cent pro Foto).
+
+**Ursprüngliche Empfehlung:** Mit Mistral starten (0 €). Nach dem 20-Foto-Test entscheiden: Reicht die Qualität, bleiben wir dabei. Sonst wechseln wir mit einer Einstellung zu Gemini (bezahlt, sehr günstig) oder Claude. Die Kostenbremsen in der App gelten für jeden Anbieter.
 
 ---
 
@@ -101,7 +103,7 @@ Alles, was diese Kette nicht braucht, kommt später.
 | Thema | Entscheidung | Was das konkret bedeutet |
 | --- | --- | --- |
 | Plattform | Web-App (PWA) als MVP, native App später möglich | Läuft im Handy-Browser, lässt sich auf den Homescreen legen. Datenbank (Supabase) und KI-Logik (Server-Funktionen) werden so gebaut, dass eine spätere native App sie unverändert nutzen kann. |
-| KI-Anbieter | **Neu (9. Dezember 2026):** Start mit dem kostenlosen „Experiment“-Plan von Mistral AI (Paris). Gemini und Anthropic (Claude) sind als Alternativen eingebaut. | Der App-Code spricht nie direkt mit einer KI, sondern mit einer eigenen „Übersetzer-Schicht“ (`lib/ai/`). Ein Wechsel ist nur eine Einstellung in Vercel (`AI_PROVIDER`). Begründung siehe [Abschnitt 0](#0-stand-der-umsetzung). |
+| KI-Anbieter | **Neu (16. Dezember 2026):** Vorerst ohne KI, weil es keinen kostenlosen, in der EU erlaubten Anbieter mehr gibt. Vorbereitet ist Mistral AI (Paris), einschaltbar mit Guthaben. Gemini und Anthropic (Claude) sind als Alternativen eingebaut. | Der App-Code spricht nie direkt mit einer KI, sondern mit einer eigenen „Übersetzer-Schicht“ (`lib/ai/`). Ein Wechsel ist nur eine Einstellung in Vercel (`AI_PROVIDER`). Begründung siehe [Abschnitt 0](#0-stand-der-umsetzung). |
 | KI-Test | 20 echte Fotos in Phase 3 | Wir messen Treffsicherheit, Dauer und Kosten, zuerst mit Mistral. Reicht die Qualität nicht, vergleichen wir mit Gemini oder Claude. |
 | KI-Budget | max. 20–25 € pro Monat | Hartes Limit über Prepaid-Guthaben, zusätzlich Limits pro Person in der App (siehe [Abschnitt 8](#8-ki-budget-und-kostenkontrolle)). |
 | Login | Pflicht, per E-Mail und Passwort | Keine Nutzung ohne Konto, damit beim Gerätewechsel nichts verloren geht. |

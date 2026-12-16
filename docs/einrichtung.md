@@ -74,23 +74,23 @@ Fertig: Jetzt gibt es auf eurer Seite „Konto erstellen“. Bis Schritt 5 erled
 
 ---
 
-## 4. KI-Schlüssel (kostenlos)
+## 4. KI (vorerst ausgeschaltet)
 
-Ohne Schlüssel füllt die App das Prüf-Formular mit Beispielwerten, und Outfits kommen aus festen Regeln. Für echte KI-Erkennung empfehlen wir den **kostenlosen „Experiment“-Plan von Mistral AI** (Firma aus Paris):
+Stand 16. Dezember 2026: Mistral hat den kostenlosen API-Plan abgeschafft, und Googles kostenlose Gemini-Stufe ist für Apps in der EU nicht erlaubt. Es gibt also keine kostenlose KI mehr, die wir nutzen dürfen. Ihr habt entschieden, vorerst nichts zu bezahlen.
 
-1. Öffnet [console.mistral.ai](https://console.mistral.ai) und registriert euch mit der Team-E-Mail.
-2. Wählt den Plan **Experiment** (kostenlos). Mistral fragt nach einer Handynummer zur Bestätigung. Eine Kreditkarte ist nicht nötig.
-3. Links auf **API Keys** → **Create new key**, Name `kleiderschrank-prod`. Den Schlüssel kopieren (er wird nur einmal angezeigt).
-4. In Vercel → **Settings** → **Environment Variables** zwei Einträge anlegen:
-   - `AI_PROVIDER` = `mistral`
-   - `MISTRAL_API_KEY` = euer Schlüssel
-5. Wie oben **Redeploy** ausführen.
+**So stellt ihr die KI aus:** In Vercel → **Settings** → **Environment Variables** bei `AI_PROVIDER` auf die drei Punkte → **Edit**, den Wert `mistral` durch `aus` ersetzen, **Save**, dann **Redeploy**. Den Eintrag `MISTRAL_API_KEY` könnt ihr stehen lassen, er wird nicht benutzt und kostet nichts.
 
-Kontrolle: In der App unter **Profil** steht bei „KI-Nutzung heute“ jetzt `mistral · mistral-small-latest`.
+Danach füllt ihr beim Hinzufügen die Angaben selbst aus, und die Outfits kommen aus festen Regeln.
+
+**Später wieder einschalten (nur mit eurer Zustimmung, kostet Geld):**
+1. Auf [admin.mistral.ai](https://admin.mistral.ai) unter **Abonnement** bei „API Pay-as-you-go“ auf **Aktivieren**, kleines Guthaben aufladen (z. B. 5 €), automatisches Nachladen **ausschalten**.
+2. In Vercel `AI_PROVIDER` wieder auf `mistral` setzen und **Redeploy**.
+
+Ein Foto kostet dann etwa 0,05 Cent, 5 € reichen also für mehrere tausend Fotos. Die Tageslimits in der App gelten zusätzlich.
 
 **Gut zu wissen:**
-- Im kostenlosen Plan darf Mistral eure Anfragen (also die Kleidungsfotos) zum Trainieren seiner KI verwenden. Deshalb: nur Kleidung fotografieren, keine Personen, und das im Datenschutzhinweis erwähnen.
-- Später lässt sich der Anbieter mit einer einzigen Einstellung wechseln: `AI_PROVIDER` = `gemini` oder `anthropic` und der passende Schlüssel (`GEMINI_API_KEY` bzw. `ANTHROPIC_API_KEY`).
+- Der Anbieter lässt sich mit einer einzigen Einstellung wechseln: `AI_PROVIDER` = `mistral`, `gemini` oder `anthropic` und der passende Schlüssel (`MISTRAL_API_KEY`, `GEMINI_API_KEY` bzw. `ANTHROPIC_API_KEY`).
+- Nur Kleidung fotografieren, keine Personen.
 
 ---
 

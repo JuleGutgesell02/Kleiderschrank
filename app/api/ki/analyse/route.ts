@@ -1,6 +1,6 @@
 // POST /api/ki/analyse – ein Foto von der KI beschreiben lassen.
 // Eingabe: { bild: "<base64>", mime: "image/jpeg" }
-import { analysiereKleidungsstueck } from "@/lib/ai";
+import { analysiereKleidungsstueck, kiAnbieter } from "@/lib/ai";
 import { anfragendePerson, json } from "@/lib/ai/anfrage";
 import { limitErreicht, verbrauchSpeichern } from "@/lib/ai/limits";
 
@@ -27,6 +27,10 @@ export async function POST(req: Request) {
     const { merkmale } = await analysiereKleidungsstueck({ base64: bild, mime }, { nurDemo: true });
     return json({ merkmale, quelle: "demo" });
   }
+
+  // Keine KI eingerichtet (AI_PROVIDER fehlt oder steht auf "aus"/"demo"):
+  // keine erfundenen Beispielwerte speichern, sondern selbst ausfüllen lassen.
+  if (!kiAnbieter()) return json({ fehler: "ki_aus" }, 503);
 
   const grund = await limitErreicht(person.sb, person.userId, "foto");
   if (grund) return json({ fehler: grund }, 429);
