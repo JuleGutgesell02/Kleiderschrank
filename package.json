@@ -16,6 +16,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "barcode-detector": "^3.2.5",
     "next": "16.5.1",
+    "onnxruntime-web": "^1.31.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"

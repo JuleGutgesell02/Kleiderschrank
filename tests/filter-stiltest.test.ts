@@ -8,8 +8,9 @@ describe("Schrank-Filter", () => {
   it("filtert nach Kategorie, Farbe und Wetter", () => {
     expect(filtere(alle, { ...LEERER_FILTER, kategorie: "schuhe" }).map((t) => t.id)).toEqual(["s1", "s2"]);
     expect(filtere(alle, { ...LEERER_FILTER, farben: ["braun"] }).map((t) => t.id)).toEqual(["s2", "t1"]);
-    expect(filtere(alle, { ...LEERER_FILTER, wetter: ["regen"] }).map((t) => t.id)).toEqual(["s2", "j1"]);
-    expect(filtere(alle, { ...LEERER_FILTER, anlaesse: ["arbeit"] }).map((t) => t.id)).toEqual(["h2"]);
+    expect(filtere(alle, { ...LEERER_FILTER, wetter: ["kalt"] }).map((t) => t.id)).toEqual(["o2", "s2", "j2"]);
+    expect(filtere(alle, { ...LEERER_FILTER, muster: ["gestreift"] }).map((t) => t.id)).toEqual([]);
+    expect(filtere(alle, { ...LEERER_FILTER, kategorie: "hosen", muster: ["uni"] }).map((t) => t.id)).toEqual(["h1", "h2"]);
   });
 });
 

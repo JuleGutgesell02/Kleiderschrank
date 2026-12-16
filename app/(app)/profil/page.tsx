@@ -1,13 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Meldung } from "@/components/AuthRahmen";
 import { ChipAuswahl } from "@/components/ChipAuswahl";
 import { Laden } from "@/components/Laden";
 import { OrtSuche } from "@/components/OrtSuche";
 import { Seite } from "@/components/Seite";
 import { daten, demoModus } from "@/lib/daten";
-import { ANLAESSE, FARBEN, KATEGORIEN, KLEIDUNGSWUENSCHE, STILE, T } from "@/lib/texte/de";
+import { IconKamera } from "@/components/Icons";
+import { ErlaubnisDialog, kameraErlaubt, kameraErlauben } from "@/components/ErlaubnisDialog";
+import { verkleinereFoto } from "@/lib/bild";
+import { FARBEN, STILE, T } from "@/lib/texte/de";
+import { listeZuText, textZuListe } from "@/lib/textliste";
 import type { KiVerbrauchHeute, Profil } from "@/lib/typen";
 import { useLaden } from "@/lib/useLaden";
 
@@ -21,10 +25,15 @@ export default function ProfilSeite() {
   const [gespeichert, setGespeichert] = useState(false);
   const [loeschenFrage, setLoeschenFrage] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [bildUrl, setBildUrl] = useState<string | null>(null);
+  const [bildLaedt, setBildLaedt] = useState(false);
+  const [kameraFrage, setKameraFrage] = useState(false);
+  const bildWahl = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (inhalt?.profil) setProfil(inhalt.profil);
+    daten.profilbildUrl(inhalt?.profil?.avatar_path).then(setBildUrl).catch(() => {});
   }, [inhalt]);
 
   useEffect(() => {
@@ -50,11 +59,32 @@ export default function ProfilSeite() {
   async function speichern() {
     if (!profil) return;
     try {
-      await daten.profilSpeichern(profil);
+      // Das Profilbild wird separat gespeichert
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { avatar_path, ...rest } = profil;
+      await daten.profilSpeichern(rest);
       setGespeichert(true);
     } catch {
       setFehler(T.allgemein.fehler);
     }
+  }
+
+  async function profilbildGewaehlt(datei?: File | null) {
+    if (!datei) return;
+    setBildLaedt(true);
+    setFehler(null);
+    try {
+      setBildUrl(await daten.profilbildSpeichern(await verkleinereFoto(datei, 600)));
+    } catch {
+      setFehler(T.profil.profilbildFehler);
+    } finally {
+      setBildLaedt(false);
+    }
+  }
+
+  function profilbildWaehlen() {
+    if (kameraErlaubt()) bildWahl.current?.click();
+    else setKameraFrage(true);
   }
 
   async function abmelden() {
@@ -73,7 +103,37 @@ export default function ProfilSeite() {
 
   return (
     <Seite titel={T.profil.titel}>
-      <p className="-mt-3 mb-6 text-taupe">{inhalt?.person?.email ?? (demoModus ? "Demo-Modus" : "")}</p>
+      <input ref={bildWahl} type="file" accept="image/*" hidden onChange={(e) => profilbildGewaehlt(e.target.files?.[0])} />
+      <div className="-mt-2 mb-6 flex items-center gap-4">
+        <button onClick={profilbildWaehlen} className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border border-sand bg-rosa" aria-label={T.profil.profilbild}>
+          {bildUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={bildUrl} alt="Dein Profilbild" className="h-full w-full object-cover" />
+          ) : (
+            <span className="font-serif text-[28px] text-kirsche">{(profil.display_name || inhalt?.person?.email || "?").slice(0, 1).toUpperCase()}</span>
+          )}
+          <span className="absolute right-0 bottom-0 rounded-full bg-flaeche p-1.5 text-mauve shadow">
+            <IconKamera width={14} height={14} />
+          </span>
+          {bildLaedt && <span className="absolute inset-0 animate-pulse bg-flaeche/60" />}
+        </button>
+        <div className="min-w-0">
+          {profil.display_name && <p className="font-serif text-[20px]">{profil.display_name}</p>}
+          <p className="truncate text-taupe">{inhalt?.person?.email ?? (demoModus ? "Demo-Modus" : "")}</p>
+          <button className="knopf-text text-sm" onClick={profilbildWaehlen}>{T.profil.profilbild}</button>
+        </div>
+      </div>
+      <ErlaubnisDialog
+        offen={kameraFrage}
+        titel={T.erlaubnis.kameraTitel}
+        text={T.erlaubnis.kamera}
+        onAblehnen={() => setKameraFrage(false)}
+        onErlauben={() => {
+          kameraErlauben();
+          setKameraFrage(false);
+          bildWahl.current?.click();
+        }}
+      />
 
       <div className="flex flex-col gap-6">
         <Bereich titel={T.profil.stile}>
@@ -89,13 +149,10 @@ export default function ProfilSeite() {
           <ChipAuswahl farben optionen={FARBEN} werte={profil.disliked_colors} onChange={(w) => setze("disliked_colors", w)} />
         </Bereich>
         <Bereich titel={T.profil.noGoTeile}>
-          <ChipAuswahl optionen={KATEGORIEN} werte={profil.disliked_items} onChange={(w) => setze("disliked_items", w)} />
+          <textarea className="eingabe min-h-20" maxLength={300} placeholder={T.onboarding.noGoTeilePlatzhalter} value={listeZuText(profil.disliked_items)} onChange={(e) => setze("disliked_items", textZuListe(e.target.value))} />
         </Bereich>
         <Bereich titel={T.profil.wuensche}>
-          <ChipAuswahl optionen={KLEIDUNGSWUENSCHE} werte={profil.clothing_wishes} onChange={(w) => setze("clothing_wishes", w)} />
-        </Bereich>
-        <Bereich titel={T.profil.anlaesse}>
-          <ChipAuswahl optionen={ANLAESSE} werte={profil.typical_occasions} onChange={(w) => setze("typical_occasions", w)} />
+          <textarea className="eingabe min-h-20" maxLength={300} placeholder={T.onboarding.wuenschePlatzhalter} value={listeZuText(profil.clothing_wishes)} onChange={(e) => setze("clothing_wishes", textZuListe(e.target.value))} />
         </Bereich>
         <Bereich titel={`${T.profil.ort}${profil.city ? ": " + profil.city : ""}`}>
           <OrtSuche onGewaehlt={(o) => setProfil({ ...profil, city: o.name, latitude: o.lat, longitude: o.lon })} />

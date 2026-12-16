@@ -14,6 +14,7 @@ import { bereinigeMerkmale, bereinigeOutfits, jsonAusText } from "./validierung"
 import { kostenUsd } from "./kosten";
 import { mitPflichtteil, pruefeOutfit, vorfiltern, type OutfitKontext } from "@/lib/outfit/regeln";
 import { ANLAESSE, KATEGORIEN, STILE } from "@/lib/texte/de";
+import { listeZuText } from "@/lib/textliste";
 import type { Kleidungsstueck, OutfitVorschlag, Profil, TeilMerkmale } from "@/lib/typen";
 
 export type Verbrauch = {
@@ -99,8 +100,8 @@ function profilText(p?: Partial<Profil> | null) {
     p.preferred_styles?.length && `mag die Stile ${p.preferred_styles.join(", ")}`,
     p.favorite_colors?.length && `trägt gern ${p.favorite_colors.join(", ")}`,
     p.disliked_colors?.length && `trägt nie ${p.disliked_colors.join(", ")}`,
-    p.disliked_items?.length && `mag keine ${p.disliked_items.join(", ")}`,
-    p.clothing_wishes?.length && `Kleidungswünsche: ${p.clothing_wishes.join(", ").replace(/_/g, " ")}`,
+    p.disliked_items?.length && `trägt nicht: ${listeZuText(p.disliked_items)}`,
+    p.clothing_wishes?.length && `Kleidungswünsche: ${listeZuText(p.clothing_wishes)}`,
   ].filter(Boolean);
   return teile.length ? teile.join("; ") : "keine Angaben";
 }

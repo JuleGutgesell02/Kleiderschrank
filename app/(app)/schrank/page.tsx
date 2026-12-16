@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Meldung } from "@/components/AuthRahmen";
 import { BottomSheet } from "@/components/BottomSheet";
 import { ChipAuswahl } from "@/components/ChipAuswahl";
@@ -11,7 +11,7 @@ import { TeilKachel } from "@/components/TeilKachel";
 import { daten } from "@/lib/daten";
 import { anzahlAktiv, filtere, LEERER_FILTER, WETTER_FILTER, type SchrankFilter } from "@/lib/filter";
 import { zaehleFortschritt } from "@/lib/outfit/regeln";
-import { ANLAESSE, FARBEN, KATEGORIEN, SCHRANK_HINTERGRUENDE, STILE, T } from "@/lib/texte/de";
+import { FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, SCHRANK_HINTERGRUENDE, T } from "@/lib/texte/de";
 import { useLaden } from "@/lib/useLaden";
 
 export default function Schrank() {
@@ -23,6 +23,7 @@ export default function Schrank() {
   const [entwurf, setEntwurf] = useState<SchrankFilter>(LEERER_FILTER);
   const [filterOffen, setFilterOffen] = useState(false);
   const [hgOffen, setHgOffen] = useState(false);
+  const [ersterLook, setErsterLook] = useState(false);
 
   const teile = useMemo(() => inhalt?.teile ?? [], [inhalt]);
   const sichtbar = useMemo(() => filtere(teile, filter), [teile, filter]);
@@ -31,6 +32,19 @@ export default function Schrank() {
   const vorhandeneFarben = Object.fromEntries(
     Object.entries(FARBEN).filter(([k]) => teile.some((t) => t.colors.includes(k))),
   );
+
+  // Sobald genug Teile da sind: einmalig ein Pop-up "Dein erster Look wartet"
+  useEffect(() => {
+    if (!inhalt || !fortschritt.erreicht) return;
+    if (localStorage.getItem(ERSTER_LOOK) === "gezeigt") return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setErsterLook(true);
+  }, [inhalt, fortschritt.erreicht]);
+
+  function ersterLookSchliessen() {
+    localStorage.setItem(ERSTER_LOOK, "gezeigt");
+    setErsterLook(false);
+  }
 
   async function hintergrundWaehlen(wert: string) {
     if (!inhalt?.profil) return;
@@ -89,11 +103,6 @@ export default function Schrank() {
             </div>
           </section>
         )}
-        {inhalt && fortschritt.erreicht && teile.length <= 14 && (
-          <Link href="/outfit" className="karte mb-5 block bg-rosa/50 p-4 text-center font-serif text-[20px]">
-            {T.schrank.bereit} →
-          </Link>
-        )}
 
         {inhalt && teile.length === 0 && (
           <div className="flex flex-col items-center gap-5 py-10 text-center">
@@ -112,7 +121,6 @@ export default function Schrank() {
               </button>
               {Object.entries(KATEGORIEN).map(([k, label]) => {
                 const n = teile.filter((t) => t.category === k).length;
-                if (!n) return null;
                 return (
                   <button key={k} className="chip shrink-0" aria-pressed={filter.kategorie === k} onClick={() => setFilter({ ...filter, kategorie: k })}>
                     {label} · {n}
@@ -161,11 +169,11 @@ export default function Schrank() {
           <Gruppe titel="Farbe">
             <ChipAuswahl farben optionen={vorhandeneFarben} werte={entwurf.farben} onChange={(w) => setEntwurf({ ...entwurf, farben: w })} />
           </Gruppe>
-          <Gruppe titel="Anlass">
-            <ChipAuswahl optionen={ANLAESSE} werte={entwurf.anlaesse} onChange={(w) => setEntwurf({ ...entwurf, anlaesse: w })} />
+          <Gruppe titel="Jahreszeit">
+            <ChipAuswahl optionen={JAHRESZEITEN} werte={entwurf.jahreszeiten} onChange={(w) => setEntwurf({ ...entwurf, jahreszeiten: w })} />
           </Gruppe>
-          <Gruppe titel="Stil">
-            <ChipAuswahl optionen={STILE} werte={entwurf.stile} onChange={(w) => setEntwurf({ ...entwurf, stile: w })} />
+          <Gruppe titel="Muster">
+            <ChipAuswahl optionen={MUSTER} werte={entwurf.muster} onChange={(w) => setEntwurf({ ...entwurf, muster: w })} />
           </Gruppe>
           <Gruppe titel="Wetter">
             <ChipAuswahl optionen={WETTER_FILTER} werte={entwurf.wetter} onChange={(w) => setEntwurf({ ...entwurf, wetter: w })} />
@@ -174,6 +182,24 @@ export default function Schrank() {
             <ChipAuswahl optionen={{ ja: "Nur Lieblingsteile" }} werte={entwurf.nurFavoriten ? ["ja"] : []} onChange={(w) => setEntwurf({ ...entwurf, nurFavoriten: w.includes("ja") })} />
           </Gruppe>
         </div>
+      </BottomSheet>
+
+      <BottomSheet
+        offen={ersterLook}
+        titel={T.schrank.bereit}
+        onSchliessen={ersterLookSchliessen}
+        fuss={
+          <div className="flex flex-col gap-3">
+            <Link href="/outfit" className="knopf w-full" onClick={() => localStorage.setItem(ERSTER_LOOK, "gezeigt")}>
+              {T.schrank.bereitKnopf} →
+            </Link>
+            <button className="knopf-text justify-center py-1 text-sm" onClick={ersterLookSchliessen}>
+              {T.schrank.weitereTeile}
+            </button>
+          </div>
+        }
+      >
+        <p className="pb-2 text-taupe">{T.schrank.bereitText}</p>
       </BottomSheet>
 
       <BottomSheet offen={hgOffen} titel={T.schrank.hintergrund} onSchliessen={() => setHgOffen(false)}>
@@ -193,6 +219,8 @@ export default function Schrank() {
     </div>
   );
 }
+
+const ERSTER_LOOK = "smartrobe-erster-look";
 
 function Gruppe({ titel, children }: { titel: string; children: React.ReactNode }) {
   return (

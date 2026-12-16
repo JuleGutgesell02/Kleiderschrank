@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { STIL_KARTEN, type StilKarte } from "@/lib/stiltest";
+import { STIL_KARTEN, STIL_STICHWORTE, type StilKarte } from "@/lib/stiltest";
 import { STILE, T } from "@/lib/texte/de";
 
 /** Stil-Test: Karten nach rechts (gefällt) oder links (gefällt nicht) wischen. */
@@ -64,10 +64,10 @@ export function StilTest({ onFertig }: { onFertig: (bewertungen: Record<string, 
         </div>
       </div>
       <div className="flex w-full max-w-[300px] gap-3">
-        <button className="knopf-zweit flex-1" onClick={() => bewerten(false)}>
+        <button className="knopf-zweit flex-1 px-3 whitespace-nowrap" onClick={() => bewerten(false)}>
           ✕ {T.onboarding.gefaelltNicht}
         </button>
-        <button className="knopf flex-1" onClick={() => bewerten(true)}>
+        <button className="knopf flex-1 px-3 whitespace-nowrap" onClick={() => bewerten(true)}>
           ♥ {T.onboarding.gefaellt}
         </button>
       </div>
@@ -76,18 +76,18 @@ export function StilTest({ onFertig }: { onFertig: (bewertungen: Record<string, 
 }
 
 function Karte({ karte }: { karte: StilKarte }) {
+  const stilName = karte.stile.map((s) => STILE[s]).join(" & ");
+  const stichworte = STIL_STICHWORTE[karte.stile[0]];
   return (
-    <div className="aspect-[3/4] overflow-hidden rounded-[16px] border border-sand bg-flaeche">
-      {karte.bild ? (
+    <div className="relative aspect-[3/4] overflow-hidden rounded-[16px] border border-sand bg-flaeche" style={{ background: karte.farbe }}>
+      {karte.bild && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={karte.bild} alt={karte.titel} className="h-full w-full object-cover" draggable={false} />
-      ) : (
-        <div className="flex h-full flex-col justify-end p-6" style={{ background: karte.farbe }}>
-          <p className="beschriftung mb-2">{karte.stile.map((s) => STILE[s]).join(" · ")}</p>
-          <h3 className="text-[28px] leading-tight">{karte.titel}</h3>
-          <p className="mt-2 text-sm text-taupe">{karte.beschreibung}</p>
-        </div>
+        <img src={karte.bild} alt={stilName} className="absolute inset-0 h-full w-full object-cover" draggable={false} />
       )}
+      <div className={`absolute inset-x-0 bottom-0 p-6 ${karte.bild ? "bg-gradient-to-t from-black/55 to-transparent pt-16 text-white" : ""}`}>
+        <h3 className={`text-[30px] leading-tight ${karte.bild ? "text-white" : ""}`}>{stilName}</h3>
+        <p className={`mt-1 text-sm ${karte.bild ? "text-white/90" : "text-taupe"}`}>{stichworte}</p>
+      </div>
     </div>
   );
 }

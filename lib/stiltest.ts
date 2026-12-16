@@ -14,6 +14,20 @@ export type StilKarte = {
   farbe: string; // Hintergrund der Text-Karte
 };
 
+/** 2–3 Wörter pro Stil, die auf der Karte unter dem Stilnamen stehen. */
+export const STIL_STICHWORTE: Record<Stil, string> = {
+  casual: "entspannt · bequem · alltagstauglich",
+  minimalistisch: "klar · reduziert · zeitlos",
+  elegant: "edel · fein · stilvoll",
+  sportlich: "aktiv · bequem · lässig",
+  streetwear: "urban · oversized · cool",
+  boho: "verspielt · fließend · natürlich",
+  klassisch: "zeitlos · gepflegt · schlicht",
+  vintage: "retro · nostalgisch · einzigartig",
+};
+
+// titel/beschreibung sind nur interne Notizen für das Team (welches Foto passt),
+// angezeigt werden Stilname und Stichworte.
 export const STIL_KARTEN: StilKarte[] = [
   { id: "c1", stile: ["casual"], titel: "Jeans & Lieblingsshirt", beschreibung: "Gerade Jeans, weißes T-Shirt, Sneaker. Unkompliziert und immer passend.", farbe: "#E3E8EE" },
   { id: "c2", stile: ["casual", "minimalistisch"], titel: "Strick & Chino", beschreibung: "Weicher Pullover in Creme, beige Chino, cleane Ledersneaker.", farbe: "#EDE4D6" },
