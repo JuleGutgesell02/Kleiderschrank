@@ -137,6 +137,26 @@ export const supabaseDaten: Datenspeicher = {
     pruefe(await sb().from("outfits").delete().eq("id", id));
   },
 
+  async profilbildSpeichern(foto) {
+    const uid = await userId();
+    const alt = (pruefe(await sb().from("profiles").select("avatar_path").eq("id", uid).maybeSingle()) as { avatar_path?: string | null } | null)?.avatar_path;
+    const pfad = `${uid}/profilbild-${Date.now()}.jpg`;
+    const up = await sb().storage.from(FOTO_BUCKET).upload(pfad, foto, { contentType: "image/jpeg", upsert: false });
+    if (up.error) throw new Error(up.error.message);
+    const res = await sb().from("profiles").update({ avatar_path: pfad }).eq("id", uid);
+    if (res.error) {
+      await sb().storage.from(FOTO_BUCKET).remove([pfad]);
+      throw new Error(res.error.message);
+    }
+    if (alt) await sb().storage.from(FOTO_BUCKET).remove([alt]);
+    return (await bildUrls([pfad])).get(pfad) ?? "";
+  },
+
+  async profilbildUrl(pfad) {
+    if (!pfad) return null;
+    return (await bildUrls([pfad])).get(pfad) || null;
+  },
+
   async abmelden() {
     await sb().auth.signOut();
     urlCache.clear();

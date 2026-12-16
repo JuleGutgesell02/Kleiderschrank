@@ -7,13 +7,12 @@ import { FarbPunkt } from "@/components/FarbPunkt";
 import { IconHerz, IconZurueck } from "@/components/Icons";
 import { Laden } from "@/components/Laden";
 import { Seite } from "@/components/Seite";
-import { TeilFormular } from "@/components/TeilFormular";
+import { pflichtfelderOk, TeilFormular } from "@/components/TeilFormular";
 import { daten } from "@/lib/daten";
-import { ANLAESSE, FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, STILE, T } from "@/lib/texte/de";
+import { FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, T, WAERME } from "@/lib/texte/de";
 import type { TeilMerkmale } from "@/lib/typen";
 import { useLaden } from "@/lib/useLaden";
 
-const WAERME = ["", "sehr luftig", "luftig", "mittel", "warm", "sehr warm"];
 
 export default function TeilDetails() {
   const { id } = useParams<{ id: string }>();
@@ -94,7 +93,7 @@ export default function TeilDetails() {
           <TeilFormular wert={bearbeiten} onChange={setBearbeiten} />
           <div className="sticky bottom-24 flex gap-3">
             <button className="knopf-zweit flex-1" onClick={() => setBearbeiten(null)}>{T.teil.abbrechen}</button>
-            <button className="knopf flex-1" onClick={speichern}>{T.teil.speichern}</button>
+            <button className="knopf flex-1" onClick={speichern} disabled={!pflichtfelderOk(bearbeiten)}>{T.teil.speichern}</button>
           </div>
         </div>
       ) : (
@@ -113,11 +112,8 @@ export default function TeilDetails() {
             </div>
             <Zeile label="Muster" wert={MUSTER[teil.pattern] ?? teil.pattern} />
             <Zeile label="Material" wert={teil.material || "–"} />
-            <Zeile label="Stil" wert={name(STILE, teil.styles)} />
-            <Zeile label="Anlass" wert={name(ANLAESSE, teil.occasions)} />
             <Zeile label="Jahreszeiten" wert={name(JAHRESZEITEN, teil.seasons)} />
-            <Zeile label="Wärme" wert={WAERME[teil.warmth] ?? "–"} />
-            <Zeile label="Regentauglich" wert={teil.rain_ok ? "ja" : "nein"} />
+            <Zeile label="Wärme" wert={WAERME[String(teil.warmth) as keyof typeof WAERME] ?? "–"} />
             {teil.barcode && <Zeile label="Etikett-Code" wert={teil.barcode} />}
           </dl>
 

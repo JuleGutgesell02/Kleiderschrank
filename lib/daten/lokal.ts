@@ -129,9 +129,21 @@ export const lokaleDaten: Datenspeicher = {
     s.outfits = s.outfits.filter((o) => o.id !== id);
     schreiben(s);
   },
+  async profilbildSpeichern(foto) {
+    const url = await blobZuDataUrl(await verkleinereFoto(foto, 400));
+    localStorage.setItem(BILD("profilbild"), url);
+    const s = lesen();
+    s.profil = { ...s.profil, avatar_path: "profilbild" };
+    schreiben(s);
+    return url;
+  },
+  async profilbildUrl(pfad) {
+    return pfad ? localStorage.getItem(BILD("profilbild")) : null;
+  },
   async abmelden() {},
   async kontoLoeschen() {
     for (const t of lesen().teile) localStorage.removeItem(BILD(t.id));
+    localStorage.removeItem(BILD("profilbild"));
     localStorage.removeItem(SCHLUESSEL);
   },
 };

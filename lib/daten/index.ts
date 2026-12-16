@@ -29,7 +29,10 @@ export interface Datenspeicher {
   teilLoeschen(id: string): Promise<void>;
   outfits(): Promise<GespeichertesOutfit[]>;
   outfitSpeichern(vorschlag: OutfitVorschlag, meta: OutfitMeta, favorit: boolean): Promise<string>;
-  outfitAendern(id: string, aenderung: { is_favorite?: boolean }): Promise<void>;
+  outfitAendern(id: string, aenderung: { is_favorite?: boolean; note?: string | null }): Promise<void>;
+  /** Profilbild hochladen, gibt die anzeigbare Adresse zurück */
+  profilbildSpeichern(foto: Blob): Promise<string>;
+  profilbildUrl(pfad: string | null | undefined): Promise<string | null>;
   outfitLoeschen(id: string): Promise<void>;
   abmelden(): Promise<void>;
   kontoLoeschen(): Promise<void>;

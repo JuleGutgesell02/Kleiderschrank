@@ -20,6 +20,8 @@ export type Profil = {
   wardrobe_bg: string;
   onboarding_done: boolean;
   privacy_accepted_at: string | null;
+  /** Profilbild im Foto-Speicher (eigener Ordner) */
+  avatar_path?: string | null;
 };
 
 /** Was die KI (oder das Prüf-Formular) über ein Teil weiß. */
@@ -69,6 +71,8 @@ export type GespeichertesOutfit = {
   style: string | null;
   reasoning: string | null;
   is_favorite: boolean;
+  /** Eigene Notiz, z. B. für welchen Tag das Outfit gedacht ist */
+  note?: string | null;
   created_at: string;
   teile: OutfitTeil[];
 };

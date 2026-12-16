@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Kopierte WebAssembly-Hilfsdateien (siehe scripts/kopiere-wasm.mjs)
+    "public/ort/**",
+    "public/zxing/**",
   ]),
 ]);
 

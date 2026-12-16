@@ -93,3 +93,21 @@ h3 {
 .hochschieben {
   animation: hochschieben 0.25s ease-out;
 }
+
+/* Startseite: Outfit-Collage im Hintergrund wandert langsam nach oben */
+@keyframes wandern {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+.wandern {
+  animation: wandern 60s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wandern {
+    animation: none;
+  }
+}

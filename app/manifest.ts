@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 // Damit sich die Web-App wie eine App auf den Homescreen legen lässt (PWA)
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Kleiderschrank",
-    short_name: "Kleiderschrank",
-    description: "Dein Kleiderschrank. Digital.",
+    name: "smartrobe",
+    short_name: "smartrobe",
+    description: "style more own less – dein digitaler Kleiderschrank.",
     start_url: "/schrank",
     display: "standalone",
     background_color: "#F7F4EF",

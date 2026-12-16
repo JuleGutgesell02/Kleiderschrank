@@ -6,10 +6,10 @@ const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], dis
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Kleiderschrank",
-  description: "Dein Kleiderschrank. Digital. Outfits aus deinen eigenen Sachen.",
-  applicationName: "Kleiderschrank",
-  appleWebApp: { capable: true, title: "Kleiderschrank", statusBarStyle: "default" },
+  title: "smartrobe",
+  description: "style more own less – dein digitaler Kleiderschrank mit Outfits aus deinen eigenen Sachen.",
+  applicationName: "smartrobe",
+  appleWebApp: { capable: true, title: "smartrobe", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
