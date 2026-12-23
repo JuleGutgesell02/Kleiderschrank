@@ -10,7 +10,7 @@ const zahl = (v: string | undefined, standard: number) => {
 
 export const LIMITS = {
   fotosProTag: zahl(process.env.AI_LIMIT_FOTOS_PRO_TAG, 40),
-  outfitsProTag: zahl(process.env.AI_LIMIT_OUTFITS_PRO_TAG, 15),
+  outfitsProTag: zahl(process.env.AI_LIMIT_OUTFITS_PRO_TAG, 30),
   gesamtProMonat: zahl(process.env.AI_LIMIT_GESAMT_PRO_MONAT, 2000),
 };
 
@@ -54,7 +54,7 @@ export async function verbrauchSpeichern(
   v: Verbrauch,
   ok = true,
 ) {
-  await sb.from("ai_usage").insert({
+  const { error } = await sb.from("ai_usage").insert({
     user_id: userId,
     kind: art,
     provider: v.anbieter,
@@ -65,4 +65,6 @@ export async function verbrauchSpeichern(
     duration_ms: v.dauerMs,
     ok,
   });
+  // Ohne Eintrag würde dieser Aufruf nicht gezählt: im Log sichtbar machen
+  if (error) console.error("KI-Verbrauch konnte nicht gespeichert werden:", error.message);
 }

@@ -12,10 +12,11 @@ import { PROMPT_ANALYSE, SYSTEM_ANALYSE, SYSTEM_OUTFIT, promptOutfit } from "./p
 import { KiFehler, type KiAnbieter } from "./typen";
 import { bereinigeMerkmale, bereinigeOutfits, jsonAusText } from "./validierung";
 import { kostenUsd } from "./kosten";
-import { mitPflichtteil, pruefeOutfit, vorfiltern, type OutfitKontext } from "@/lib/outfit/regeln";
-import { ANLAESSE, KATEGORIEN, STILE } from "@/lib/texte/de";
+import { artLabel } from "@/lib/arten";
+import { kernSchluessel, mitPflichtteil, poolFuerKi, pruefeOutfit, type OutfitKontext } from "@/lib/outfit/regeln";
+import { KATEGORIEN, STILE, type Anlass } from "@/lib/texte/de";
 import { listeZuText } from "@/lib/textliste";
-import type { Kleidungsstueck, OutfitVorschlag, Profil, TeilMerkmale } from "@/lib/typen";
+import type { Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, TeilMerkmale } from "@/lib/typen";
 
 export type Verbrauch = {
   anbieter: string;
@@ -46,9 +47,28 @@ export function kiName() {
   return a ? `${a.name} · ${a.modell}` : "demo";
 }
 
+// Meldet der Anbieter "Guthaben leer" (402), "Schlüssel ungültig" (401) oder "zu viele Anfragen" (429),
+// fragen wir ihn eine Weile gar nicht mehr. Das spart Wartezeit, und es entstehen sicher keine Kosten.
+let kiPauseBis = 0;
+export function kiPausiert() {
+  return Date.now() < kiPauseBis;
+}
+function pauseBeiFehler(e: unknown) {
+  if (!(e instanceof KiFehler)) return;
+  if (e.status === 401 || e.status === 402) kiPauseBis = Date.now() + 10 * 60_000;
+  else if (e.status === 429) kiPauseBis = Date.now() + 60_000;
+}
+
 async function messen<T>(anbieter: KiAnbieter, f: () => Promise<{ wert: T; ein: number; aus: number }>) {
   const start = Date.now();
-  const { wert, ein, aus } = await f();
+  let ergebnis: { wert: T; ein: number; aus: number };
+  try {
+    ergebnis = await f();
+  } catch (e) {
+    pauseBeiFehler(e);
+    throw e;
+  }
+  const { wert, ein, aus } = ergebnis;
   const verbrauch: Verbrauch = {
     anbieter: anbieter.name,
     modell: anbieter.modell,
@@ -101,7 +121,7 @@ export async function analysiereKleidungsstueck(foto: { base64: string; mime: st
 function profilText(p?: Partial<Profil> | null) {
   if (!p) return "keine Angaben";
   const teile = [
-    p.preferred_styles?.length && `mag die Stile ${p.preferred_styles.join(", ")}`,
+    p.preferred_styles?.length && `mag die Stile ${p.preferred_styles.map((s) => STILE[s as keyof typeof STILE] ?? s).join(", ")}`,
     p.favorite_colors?.length && `trägt gern ${p.favorite_colors.join(", ")}`,
     p.disliked_colors?.length && `trägt nie ${p.disliked_colors.join(", ")}`,
     p.disliked_items?.length && `trägt nicht: ${listeZuText(p.disliked_items)}`,
@@ -115,33 +135,48 @@ export async function schlageOutfitsVor(
   k: OutfitKontext,
   profil?: Profil | null,
   pflichtId?: string | null,
+  bisher: OutfitTeil[][] = [],
 ): Promise<{ vorschlaege: OutfitVorschlag[]; verbrauch: Verbrauch }> {
   const anbieter = kiAnbieter();
   if (!anbieter) throw new KiFehler("Keine KI eingerichtet (Demo-Modus)");
 
   // Höchstens 60 Teile an die KI schicken (Kostenbremse)
   const pflicht = pflichtId ? teile.find((t) => t.id === pflichtId) : undefined;
-  const pool = vorfiltern(teile, k, profil).slice(0, 60);
+  const pool = poolFuerKi(teile, k, profil, 60);
   if (pflicht && !pool.includes(pflicht)) pool.unshift(pflicht);
   const kuerzelZuId = new Map<string, string>();
   const zeilen = pool.map((t, i) => {
     const kuerzel = `t${i + 1}`;
     kuerzelZuId.set(kuerzel, t.id);
-    return [kuerzel, KATEGORIEN[t.category], t.name, t.colors.join("/"), t.pattern, t.styles.join("/"), t.warmth, t.rain_ok ? "ja" : "nein"].join(" | ");
+    return [kuerzel, KATEGORIEN[t.category], artLabel(t.subcategory) || "-", t.name, t.colors.join("/"), t.pattern, t.styles.join("/") || "-", t.warmth, t.rain_ok ? "ja" : "nein"].join(" | ");
   });
+
+  // Frühere Kombinationen (neueste zuerst), nur der Kern und nur mit Teilen aus der Liste.
+  // Höchstens 15 Zeilen, damit die Anfrage klein und günstig bleibt.
+  const idZuKuerzel = new Map([...kuerzelZuId].map(([k, id]) => [id, k]));
+  const frueher: string[] = [];
+  for (const o of bisher) {
+    const kern = kernSchluessel(o).split("+").filter(Boolean);
+    const kuerzel = kern.map((id) => idZuKuerzel.get(id));
+    if (kern.length < 2 || kuerzel.some((x) => !x)) continue;
+    const zeile = kuerzel.join(" + ");
+    if (!frueher.includes(zeile)) frueher.push(zeile);
+    if (frueher.length >= 15) break;
+  }
 
   const { wert, verbrauch } = await messen(anbieter, async () => {
     const a = await anbieter.frage({
       system: SYSTEM_OUTFIT,
       prompt: promptOutfit({
         teileListe: zeilen.join("\n"),
-        anlass: ANLAESSE[k.anlass as keyof typeof ANLAESSE] ?? k.anlass,
-        stil: STILE[k.stil as keyof typeof STILE] ?? k.stil,
+        anlass: k.anlass as Anlass,
+        stil: k.stil,
         wetter: `${k.temperatur} °C${k.regen ? ", Regen" : ", trocken"}`,
         profil: profilText(profil),
         pflicht: pflicht ? `t${pool.indexOf(pflicht) + 1}` : undefined,
+        frueher,
       }),
-      maxTokens: 900,
+      maxTokens: 1100,
     });
     return { wert: bereinigeOutfits(jsonAusText(a.text), kuerzelZuId), ein: a.inputTokens, aus: a.outputTokens };
   });
@@ -149,5 +184,6 @@ export async function schlageOutfitsVor(
   const geprueft = wert
     .map((v) => (pflicht ? mitPflichtteil(v, pflicht) : v))
     .map((v) => pruefeOutfit(v, teile, k)).filter((v): v is OutfitVorschlag => !!v);
-  return { vorschlaege: geprueft.slice(0, 3), verbrauch };
+  // Auswahl (ohne Wiederholungen) übernimmt die Route, damit sie mit Regel-Vorschlägen auffüllen kann
+  return { vorschlaege: geprueft, verbrauch };
 }
