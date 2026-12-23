@@ -85,7 +85,11 @@ export async function analysiereKleidungsstueck(foto: { base64: string; mime: st
   }
   const { wert, verbrauch } = await messen(anbieter, async () => {
     const a = await anbieter.frage({ system: SYSTEM_ANALYSE, prompt: PROMPT_ANALYSE, bild: foto, maxTokens: 700 });
-    return { wert: bereinigeMerkmale(jsonAusText(a.text)), ein: a.inputTokens, aus: a.outputTokens };
+    const roh = jsonAusText(a.text) as Record<string, unknown>;
+    const wert = bereinigeMerkmale(roh);
+    // Hilft bei der Fehlersuche in den Vercel-Logs (keine persönlichen Daten, nur die Erkennung)
+    console.info("KI-Analyse:", JSON.stringify({ beobachtung: roh?.beobachtung, ki: [roh?.category, roh?.subcategory], app: [wert.category, wert.subcategory], sicher: wert.confidence }));
+    return { wert, ein: a.inputTokens, aus: a.outputTokens };
   });
   return { merkmale: wert, verbrauch };
 }

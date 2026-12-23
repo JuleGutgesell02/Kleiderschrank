@@ -1,5 +1,6 @@
 // Prüft und bereinigt KI-Antworten, damit nur erlaubte Werte in die App gelangen.
 import { ANLAESSE, FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, STILE } from "@/lib/texte/de";
+import { ARTEN, artImNamen, findeArt } from "@/lib/arten";
 import type { Kategorie, Muster, OutfitVorschlag, Slot, TeilMerkmale } from "@/lib/typen";
 
 /** Holt das JSON-Objekt aus einem Text, auch wenn die KI es in ```json … ``` verpackt. */
@@ -37,34 +38,69 @@ function mehrfach(wert: unknown, erlaubt: Record<string, unknown>, max = 4): str
   return out;
 }
 
+function nameAusArt(art: string, farben: string[]) {
+  const farbe = farben[0] ? FARBEN[farben[0]]?.label : "";
+  return farbe ? `${ARTEN[art].label} in ${farbe}` : ARTEN[art].label;
+}
+
+// Schlüssel nur aus Buchstaben (z. B. "Jacken & Mäntel" → "jackenmaentel")
 const KATEGORIE_SYNONYME: Record<string, Kategorie> = {
   oberteil: "oberteile",
+  oberteile: "oberteile",
   hose: "hosen",
+  hosen: "hosen",
   rock: "roecke",
+  roecke: "roecke",
   kleid: "kleider",
+  kleider: "kleider",
   jacke: "jacken_maentel",
   jacken: "jacken_maentel",
   mantel: "jacken_maentel",
+  maentel: "jacken_maentel",
+  jackenmaentel: "jacken_maentel",
+  jackenundmaentel: "jacken_maentel",
   schuh: "schuhe",
+  schuhe: "schuhe",
   tasche: "taschen",
+  taschen: "taschen",
   accessoire: "accessoires",
+  accessoires: "accessoires",
 };
 
-export function bereinigeMerkmale(roh: unknown): TeilMerkmale & { confidence: number } {
+/** Merkmale + Sicherheit der KI. category ist "" (leer), wenn die Kategorie unklar ist. */
+export type BereinigteMerkmale = Omit<TeilMerkmale, "category"> & { category: Kategorie | ""; confidence: number };
+
+export function bereinigeMerkmale(roh: unknown): BereinigteMerkmale {
   const r = (roh ?? {}) as Record<string, unknown>;
   const katRoh = normal(r.category);
-  const category: Kategorie =
-    katRoh in KATEGORIEN ? (katRoh as Kategorie) : (KATEGORIE_SYNONYME[katRoh] ?? "oberteile");
+  const kiKategorie: Kategorie | "" =
+    katRoh in KATEGORIEN ? (katRoh as Kategorie) : (KATEGORIE_SYNONYME[katRoh.replace(/[^a-z]/g, "")] ?? "");
+  const nameRoh = String(r.name ?? "").trim().slice(0, 60);
+  const colors = mehrfach(r.colors, FARBEN, 3);
+
+  // Die Kategorie folgt aus der erkannten Art (subcategory), nicht umgekehrt.
+  // Kennen wir die Art nicht, hilft der Name ("Blaue Jeans"), sonst gilt die Kategorie der KI.
+  // Gibt es gar keinen Hinweis, bleibt die Kategorie leer und die Person wählt selbst.
+  const art = findeArt(r.subcategory) ?? artImNamen(nameRoh);
+  const category: Kategorie | "" = art ? ARTEN[art].kategorie : kiKategorie;
+  const subcategory = art ?? String(r.subcategory ?? "").trim().toLowerCase().slice(0, 40);
+
+  // Nennt der Name eine andere Art als die erkannte (z. B. Name "Rollkragenpullover", Art "jeans"),
+  // wird der Name aus Farbe und Art neu gebildet.
+  const artName = artImNamen(nameRoh);
+  const passtName = nameRoh && (!art || !artName || ARTEN[artName].kategorie === ARTEN[art].kategorie);
+  const name = passtName ? nameRoh : art ? nameAusArt(art, colors) : "Neues Teil";
+
   const warmth = Math.min(5, Math.max(1, Math.round(Number(r.warmth) || 3)));
   const conf = Number(r.confidence);
   return {
-    name: String(r.name ?? "").trim().slice(0, 60) || "Neues Teil",
+    name: name || (art ? nameAusArt(art, colors) : "Neues Teil"),
     category,
-    subcategory: String(r.subcategory ?? "").trim().toLowerCase().slice(0, 40),
-    colors: mehrfach(r.colors, FARBEN, 3),
+    subcategory,
+    colors,
     pattern: auswahl<Muster>(r.pattern, MUSTER, "uni"),
     material: String(r.material ?? "").trim().toLowerCase().slice(0, 40),
-    styles: mehrfach(r.styles, STILE, 3),
+    styles: mehrfach(r.styles, STILE, 4),
     // Anlass wählt die Person selbst (Entscheidung im MVP-Plan)
     occasions: [],
     seasons: mehrfach(r.seasons, JAHRESZEITEN, 4),
