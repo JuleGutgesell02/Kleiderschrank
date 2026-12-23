@@ -5,7 +5,7 @@
 
 export const RECHTLICHES = {
   /** Name der verantwortlichen Person(en) */
-  verantwortlich: "",
+  verantwortlich: "Selin Karakurt",
   /** Einrichtung (steht unter dem Namen in der Anschrift) */
   einrichtung: "Institut für Journalistik und Kommunikationsforschung",
   /** Straße und Hausnummer (ladungsfähige Anschrift, kein Postfach) */
