@@ -1,8 +1,8 @@
 "use client";
 import { ChipAuswahl } from "./ChipAuswahl";
 import { ARTEN, findeArt } from "@/lib/arten";
-import { FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, WAERME } from "@/lib/texte/de";
-import type { Kategorie, Muster, TeilMerkmale } from "@/lib/typen";
+import { FARBEN, JAHRESZEITEN, KATEGORIEN, LAENGEN_JE_KATEGORIE, MIT_PASSFORM, MUSTER, PASSFORMEN, WAERME } from "@/lib/texte/de";
+import type { Kategorie, Laenge, Muster, Passform, TeilMerkmale } from "@/lib/typen";
 
 /** Sind alle Pflichtangaben da? (Kategorie, mindestens eine Farbe, Wärme) */
 export function pflichtfelderOk(w: TeilMerkmale) {
@@ -16,10 +16,18 @@ export function pflichtfelderOk(w: TeilMerkmale) {
  */
 export function TeilFormular({ wert, onChange }: { wert: TeilMerkmale; onChange: (w: TeilMerkmale) => void }) {
   const setze = <K extends keyof TeilMerkmale>(k: K, v: TeilMerkmale[K]) => onChange({ ...wert, [k]: v });
+  const laengen = LAENGEN_JE_KATEGORIE[wert.category];
   // Passt die "Genauere Art" nicht mehr zur neuen Kategorie (z. B. "jeans" bei Oberteile), wird sie geleert.
   const kategorieWaehlen = (k: Kategorie) => {
     const art = findeArt(wert.subcategory);
-    onChange({ ...wert, category: k, subcategory: art && ARTEN[art].kategorie !== k ? "" : wert.subcategory });
+    onChange({
+      ...wert,
+      category: k,
+      subcategory: art && ARTEN[art].kategorie !== k ? "" : wert.subcategory,
+      // Passform/Länge gibt es nicht bei jeder Kategorie
+      fit: MIT_PASSFORM.includes(k) ? wert.fit : null,
+      length: LAENGEN_JE_KATEGORIE[k] ? wert.length : null,
+    });
   };
 
   return (
@@ -39,6 +47,26 @@ export function TeilFormular({ wert, onChange }: { wert: TeilMerkmale; onChange:
       <Feld titel="Genauere Art">
         <input className="eingabe" value={wert.subcategory} placeholder="z. B. Jeans, T-Shirt, Sneaker" onChange={(e) => setze("subcategory", e.target.value)} />
       </Feld>
+      {MIT_PASSFORM.includes(wert.category) && (
+        <Feld titel="Passform">
+          <ChipAuswahl
+            einzeln
+            optionen={PASSFORMEN}
+            werte={wert.fit ? [wert.fit] : []}
+            onChange={(w) => setze("fit", w[0] === wert.fit ? null : ((w[0] as Passform) ?? null))}
+          />
+        </Feld>
+      )}
+      {laengen && (
+        <Feld titel="Länge">
+          <ChipAuswahl
+            einzeln
+            optionen={laengen}
+            werte={wert.length ? [wert.length] : []}
+            onChange={(w) => setze("length", w[0] === wert.length ? null : ((w[0] as Laenge) ?? null))}
+          />
+        </Feld>
+      )}
       <Feld titel="Muster">
         <ChipAuswahl einzeln optionen={MUSTER} werte={[wert.pattern]} onChange={(w) => w[0] && setze("pattern", w[0] as Muster)} />
       </Feld>

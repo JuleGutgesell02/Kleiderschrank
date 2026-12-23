@@ -2,7 +2,19 @@
 // ohne den restlichen Code zu ändern.
 import { ARTEN } from "@/lib/arten";
 import { ANLASS_HINWEISE, ANLASS_STILE, stilKurz, stilLang } from "@/lib/stile";
-import { ANLAESSE, FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, STILE, type Anlass, type Kategorie, type Stil } from "@/lib/texte/de";
+import {
+  ANLAESSE,
+  FARBEN,
+  JAHRESZEITEN,
+  KATEGORIEN,
+  LAENGEN_JE_KATEGORIE,
+  MUSTER,
+  PASSFORMEN,
+  STILE,
+  type Anlass,
+  type Kategorie,
+  type Stil,
+} from "@/lib/texte/de";
 
 const liste = (o: object) => Object.keys(o).join(", ");
 
@@ -19,6 +31,10 @@ const KATEGORIE_HILFE = `- oberteile: Oberkörper, Ärmel oder Träger, endet an
 - schuhe: an den Füßen
 - taschen: zum Tragen von Sachen (Handtasche, Rucksack, Clutch)
 - accessoires: Kopf, Hals, Gürtel oder Schmuck`;
+
+const LAENGEN_HILFE = Object.entries(LAENGEN_JE_KATEGORIE)
+  .map(([kat, l]) => `${kat}: kurz = ${l.kurz}, mittel = ${l.mittel}, lang = ${l.lang}`)
+  .join("; ");
 
 const STIL_KURZ = (Object.keys(STILE) as Stil[]).map((s) => `- ${stilKurz(s)}`).join("\n");
 
@@ -52,6 +68,8 @@ Gib ein JSON-Objekt mit genau diesen Feldern zurück, in dieser Reihenfolge:
   "name": kurzer deutscher Name aus Farbe und Art,
   "colors": 1 bis 3 Farben, Hauptfarbe zuerst, nur aus [${liste(FARBEN)}],
   "pattern": eine von [${liste(MUSTER)}],
+  "fit": Passform, eine von [${liste(PASSFORMEN)}], nur bei Kleidung (nicht bei Schuhen, Taschen, Accessoires) und nur wenn erkennbar, sonst "",
+  "length": eine von [kurz, mittel, lang], nur wenn erkennbar, sonst "". Bedeutung je Kategorie: ${LAENGEN_HILFE},
   "material": Material auf Deutsch, klein (z. B. "denim", "baumwolle", "wolle", "leder"), nur wenn erkennbar, sonst "",
   "styles": 1 bis 4 Stile, zu denen das Teil passt (ein Teil kann zu mehreren Stilen passen), nur aus der Stil-Liste unten,
   "seasons": passende Jahreszeiten aus [${liste(JAHRESZEITEN)}],
@@ -76,7 +94,13 @@ export function promptOutfit(args: {
   profil: string;
   pflicht?: string;
   frueher?: string[];
+  gefallen?: string[];
+  nichtGefallen?: string[];
 }) {
+  const geschmack = [
+    args.gefallen?.length ? `Diese Kombinationen haben der Person gefallen (gern ähnliche Ideen, aber nicht genau gleich):\n${args.gefallen.map((z) => `- ${z}`).join("\n")}` : "",
+    args.nichtGefallen?.length ? `Diese Kombinationen haben der Person NICHT gefallen (solche Kombinationen meiden):\n${args.nichtGefallen.map((z) => `- ${z}`).join("\n")}` : "",
+  ].filter(Boolean).join("\n");
   const frueher = args.frueher?.length
     ? `\nDiese Kombinationen wurden schon vorgeschlagen oder gespeichert. Schlage sie NICHT noch einmal vor, auch nicht mit nur anderen Schuhen. Nutze andere Oberteile, Unterteile oder Kleider:\n${args.frueher.map((z) => `- ${z}`).join("\n")}\n`
     : "";
@@ -96,14 +120,16 @@ ${stilTeil}
 Wetter: ${args.wetter}
 Über die Person: ${args.profil}
 
-Vorhandene Teile (Kürzel | Kategorie | Art | Name | Farben | Muster | Stile | Wärme 1-5 | Regen):
+Vorhandene Teile (Kürzel | Kategorie | Art | Name | Farben | Muster | Passform/Länge | Stile | Wärme 1-5 | Regen | zuletzt getragen):
 ${args.teileListe}
-${frueher}
+${frueher}${geschmack ? `\n${geschmack}\n` : ""}
 Regeln:
 - Jedes Outfit hat entweder (Oberteil + Hose oder Rock) oder ein Kleid, dazu Schuhe.
 - Der Anlass geht vor: Teile, die nicht zum Anlass passen, nicht verwenden, auch wenn sie zum Stil passen.
 - Unter 15 °C oder bei Regen kommt eine Jacke dazu, falls vorhanden.
 - Tasche und ein Accessoire sind optional.
+- Achte auf stimmige Proportionen (z. B. weites Oberteil zu schmaler Hose oder kurzes Oberteil zu hoher Taille), falls Passform/Länge angegeben sind.
+- Bevorzuge Teile, die länger nicht getragen wurden. Teile, die vor 0 oder 1 Tag getragen wurden, nur wenn nötig.
 - Nutze nur Kürzel aus der Liste. Kein Teil doppelt im selben Outfit.
 - Die 4 Outfits sollen sich deutlich unterscheiden: möglichst jedes Outfit mit anderem Oberteil und Unterteil bzw. anderem Kleid.${args.pflicht ? `\n- Jedes Outfit muss das Teil ${args.pflicht} enthalten.` : ""}
 

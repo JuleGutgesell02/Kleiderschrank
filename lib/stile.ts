@@ -156,22 +156,28 @@ export function stilLang(stil: Stil) {
 
 /** Welche Stile passen typischerweise zu einem Anlass? (für Regeln und als Hinweis für die KI) */
 export const ANLASS_STILE: Record<Anlass, Stil[]> = {
+  alltag: ["casual", "minimalistisch", "smart_casual", "streetwear", "athleisure", "boho", "vintage", "klassisch"],
   uni: ["casual", "smart_casual", "minimalistisch", "streetwear", "preppy", "athleisure"],
   arbeit: ["business", "smart_casual", "klassisch", "elegant", "minimalistisch"],
   freizeit: ["casual", "streetwear", "boho", "athleisure", "sportlich", "vintage", "y2k", "grunge"],
   sport: ["sportlich", "athleisure"],
   party: ["elegant", "y2k", "grunge", "romantisch", "streetwear"],
   date: ["romantisch", "elegant", "smart_casual", "casual", "minimalistisch"],
+  ausgehen: ["smart_casual", "elegant", "streetwear", "y2k", "grunge", "romantisch", "casual", "minimalistisch"],
+  festlich: ["elegant", "klassisch", "romantisch", "business"],
 };
 
 /** Was passt zu einem Anlass grundsätzlich nicht? (Text für die KI) */
 export const ANLASS_HINWEISE: Record<Anlass, string> = {
+  alltag: "bequem und alltagstauglich für einen normalen Tag (Einkaufen, Freunde treffen, Erledigungen)",
   uni: "bequem und alltagstauglich, nicht zu schick",
   arbeit: "gepflegt und ordentlich; keine Jogginghosen, Sportschuhe zum Training oder Shorts",
   freizeit: "bequem und entspannt",
   sport: "funktional und bewegungsfreundlich: Sportkleidung und Sneaker/Sportschuhe; keine Blusen, Hemden, Blazer, Stoffhosen, Röcke, Kleider, Pumps, Loafer oder Ballerinas",
   party: "ausgehtauglich, darf auffallen",
   date: "gepflegt und etwas besonders, aber nicht zu förmlich",
+  ausgehen: "zum Essen gehen, Bar oder Kino: etwas schicker als Alltag, aber nicht festlich",
+  festlich: "Hochzeit, Feier, Theater oder Konzert: schick und festlich; keine Sportkleidung, keine Jogginghosen, Hoodies oder Sneaker zum Sport",
 };
 
 /**
@@ -189,10 +195,12 @@ export const ANLASS_UNPASSENDE_ARTEN: Partial<Record<Anlass, string[]>> = {
     "clutch", "handtasche",
   ],
   arbeit: ["jogginghose", "leggings", "shorts", "sportschuhe", "trainingsjacke"],
+  festlich: ["jogginghose", "leggings", "shorts", "sportschuhe", "trainingsjacke", "hoodie", "sweatshirt", "cargohose", "rucksack", "cap"],
 };
 
 /** Stile, die ein Teil für einen Anlass ungeeignet machen, wenn es KEINEN anderen Stil hat. */
 export const ANLASS_UNPASSENDE_STILE: Partial<Record<Anlass, Stil[]>> = {
   sport: ["elegant", "business", "klassisch", "romantisch", "smart_casual", "preppy"],
   arbeit: ["sportlich", "athleisure"],
+  festlich: ["sportlich", "athleisure", "streetwear"],
 };

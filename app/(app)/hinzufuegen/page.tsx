@@ -8,6 +8,7 @@ import { Laden } from "@/components/Laden";
 import { Seite } from "@/components/Seite";
 import { ErlaubnisDialog, kameraErlaubt, kameraErlauben } from "@/components/ErlaubnisDialog";
 import { pflichtfelderOk, TeilFormular } from "@/components/TeilFormular";
+import { meldeFehler } from "@/components/FehlerMelder";
 import { blobZuBase64, verkleinereFoto } from "@/lib/bild";
 import { daten } from "@/lib/daten";
 import { modellGeladen, stelleFrei } from "@/lib/freistellen";
@@ -153,6 +154,7 @@ export default function Hinzufuegen() {
       );
       setSchritt("fertig");
     } catch (e) {
+      meldeFehler(e);
       setFehler(e instanceof Error && e.message.includes("Demo") ? e.message : T.allgemein.fehler);
     } finally {
       setSpeichert(false);

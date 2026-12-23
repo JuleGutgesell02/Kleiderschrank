@@ -142,6 +142,11 @@ export default function ProfilSeite() {
             {T.profil.stilTestWiederholen}
           </Link>
         </Bereich>
+        <Bereich titel={T.statistik.titel}>
+          <Link href="/statistik" className="knopf-text text-sm">
+            {T.statistik.link}
+          </Link>
+        </Bereich>
         <Bereich titel={T.profil.farben}>
           <ChipAuswahl farben optionen={FARBEN} werte={profil.favorite_colors} onChange={(w) => setze("favorite_colors", w)} />
         </Bereich>
