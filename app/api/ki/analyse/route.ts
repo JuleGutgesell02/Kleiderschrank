@@ -2,6 +2,7 @@
 // Eingabe: { bild: "<base64>", mime: "image/jpeg" }
 import { analysiereKleidungsstueck, kiAnbieter, kiPausiert } from "@/lib/ai";
 import { anfragendePerson, json } from "@/lib/ai/anfrage";
+import { fehlerSpeichern } from "@/lib/fehlerlog";
 import { limitErreicht, verbrauchSpeichern } from "@/lib/ai/limits";
 
 const MAX_BASE64 = 2_800_000; // ca. 2 MB Foto. Verkleinerte Fotos haben ca. 150–250 KB.
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
     return json({ merkmale, quelle: verbrauch.anbieter });
   } catch (e) {
     console.error("KI-Analyse fehlgeschlagen:", e);
+    await fehlerSpeichern(person.sb, "server", { message: `KI-Analyse: ${e instanceof Error ? e.message : String(e)}`, stack: e instanceof Error ? e.stack : null, url: "/api/ki/analyse" });
     // Fehlgeschlagene Aufrufe zählen mit (sie können trotzdem Kosten verursachen)
     await verbrauchSpeichern(person.sb, person.userId, "foto", { anbieter: anbieter.name, modell: anbieter.modell, inputTokens: 0, outputTokens: 0, kostenUsd: 0, dauerMs: 0 }, false);
     return json({ fehler: "ki_fehler" }, 502);

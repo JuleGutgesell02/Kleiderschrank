@@ -4,12 +4,15 @@
 // (teile/profil nur im Demo-Modus, sonst lädt der Server sie selbst aus der Datenbank)
 import { kiAnbieter, kiPausiert, schlageOutfitsVor } from "@/lib/ai";
 import { anfragendePerson, json } from "@/lib/ai/anfrage";
+import { fehlerSpeichern } from "@/lib/fehlerlog";
+import { feedbackAlsOutfits } from "@/lib/outfit/feedback";
 import { limitErreicht, verbrauchSpeichern } from "@/lib/ai/limits";
 import { KiFehler } from "@/lib/ai/typen";
 import { outfitMoeglich, regelVorschlaege, verlaufSchluessel, waehleNeue, type OutfitKontext } from "@/lib/outfit/regeln";
 import { ANLAESSE, KEIN_STIL, STILE } from "@/lib/texte/de";
 import type { Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, Slot } from "@/lib/typen";
 
+const heuteBerlin = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }); // JJJJ-MM-TT
 const MAX_VERLAUF = 30; // so viele frühere Outfits werden höchstens berücksichtigt (je Quelle)
 const SLOTS = new Set<Slot>(["oberteil", "unterteil", "einteiler", "jacke", "schuhe", "tasche", "accessoire"]);
 
@@ -41,7 +44,7 @@ export async function POST(req: Request) {
   const person = await anfragendePerson();
   if (person.modus === "abgelehnt") return json({ fehler: "nicht_angemeldet" }, 401);
 
-  let body: { kontext?: unknown; seed?: number; mit?: string; bisher?: unknown; teile?: Kleidungsstueck[]; profil?: Profil };
+  let body: { kontext?: unknown; seed?: number; mit?: string; bisher?: unknown; feedback?: unknown; teile?: Kleidungsstueck[]; profil?: Profil };
   try {
     body = await req.json();
   } catch {
@@ -63,15 +66,19 @@ export async function POST(req: Request) {
   if (person.modus === "demo") {
     const teile = Array.isArray(body.teile) ? body.teile.slice(0, 300) : [];
     if (!outfitMoeglich(teile)) return json({ fehler: "zu_wenig_teile" }, 422);
-    return json({ ...regeln(teile, body.profil ?? null, sitzung), quelle: "regeln" });
+    // Kombinationen mit Daumen runter kommen nicht wieder
+    const { schlecht } = feedbackAlsOutfits(body.feedback, teile);
+    return json({ ...regeln(teile, body.profil ?? null, [...sitzung, ...schlecht]), quelle: "regeln" });
   }
 
   const { sb, userId } = person;
-  const [teileRes, profilRes, gespeichertRes] = await Promise.all([
+  const [teileRes, profilRes, gespeichertRes, feedbackRes] = await Promise.all([
     sb.from("clothing_items").select("*"),
     sb.from("profiles").select("*").eq("id", userId).maybeSingle(),
     // Gespeicherte Outfits (neueste zuerst), damit sie nicht noch einmal vorgeschlagen werden
     sb.from("outfits").select("outfit_items(item_id, slot)").order("created_at", { ascending: false }).limit(MAX_VERLAUF),
+    // Daumen hoch/runter (neueste zuerst). Fehlt die Tabelle noch, geht es ohne weiter.
+    sb.from("outfit_feedback").select("item_ids, rating").order("created_at", { ascending: false }).limit(80),
   ]);
   if (teileRes.error) return json({ fehler: "datenbank" }, 500);
   const teile = (teileRes.data ?? []) as Kleidungsstueck[];
@@ -79,7 +86,9 @@ export async function POST(req: Request) {
   const gespeichert = ((gespeichertRes.data ?? []) as { outfit_items: OutfitTeil[] | null }[])
     .map((o) => o.outfit_items ?? [])
     .filter((t) => t.length);
-  const bisher = [...sitzung, ...gespeichert];
+  const feedback = feedbackAlsOutfits(feedbackRes.data, teile);
+  // Was nicht gefallen hat, gilt wie "schon vorgeschlagen" und kommt nicht wieder
+  const bisher = [...sitzung, ...gespeichert, ...feedback.schlecht];
   if (!outfitMoeglich(teile)) return json({ fehler: "zu_wenig_teile" }, 422);
 
   // Ersatz ohne KI (keine KI eingerichtet, Limit erreicht, KI-Fehler). Für die Person sieht das
@@ -99,7 +108,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { vorschlaege: ki, verbrauch } = await schlageOutfitsVor(teile, k, profil, mit, bisher);
+    const { vorschlaege: ki, verbrauch } = await schlageOutfitsVor(teile, k, profil, mit, bisher, feedback, heuteBerlin());
     await verbrauchSpeichern(sb, userId, "outfit", verbrauch);
     const verlauf = verlaufSchluessel(bisher);
     let vorschlaege: OutfitVorschlag[] = waehleNeue(ki, verlauf, 3, mit);
@@ -112,6 +121,7 @@ export async function POST(req: Request) {
     return json({ vorschlaege, quelle: verbrauch.anbieter, wiederholt: false });
   } catch (e) {
     console.error("KI-Outfits fehlgeschlagen:", e);
+    await fehlerSpeichern(sb, "server", { message: `KI-Outfits: ${e instanceof Error ? e.message : String(e)}`, stack: e instanceof Error ? e.stack : null, url: "/api/ki/outfits" });
     // Fehlgeschlagene Aufrufe zählen mit (sie können trotzdem Kosten verursachen)
     await verbrauchSpeichern(sb, userId, "outfit", { anbieter: anbieter.name, modell: anbieter.modell, inputTokens: 0, outputTokens: 0, kostenUsd: 0, dauerMs: 0 }, false);
     return ersatz(e instanceof KiFehler && e.status === 402 ? "guthaben_leer" : "ki_fehler");

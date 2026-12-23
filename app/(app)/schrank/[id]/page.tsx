@@ -9,7 +9,9 @@ import { Laden } from "@/components/Laden";
 import { Seite } from "@/components/Seite";
 import { pflichtfelderOk, TeilFormular } from "@/components/TeilFormular";
 import { daten } from "@/lib/daten";
-import { FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, T, WAERME } from "@/lib/texte/de";
+import { artLabel } from "@/lib/arten";
+import { datumKurz } from "@/lib/datum";
+import { FARBEN, JAHRESZEITEN, KATEGORIEN, LAENGEN_JE_KATEGORIE, MUSTER, PASSFORMEN, T, WAERME } from "@/lib/texte/de";
 import type { TeilMerkmale } from "@/lib/typen";
 import { useLaden } from "@/lib/useLaden";
 
@@ -99,7 +101,7 @@ export default function TeilDetails() {
       ) : (
         <>
           <dl className="karte divide-y divide-sand">
-            <Zeile label="Kategorie" wert={`${KATEGORIEN[teil.category]}${teil.subcategory ? " · " + teil.subcategory : ""}`} />
+            <Zeile label="Kategorie" wert={`${KATEGORIEN[teil.category]}${teil.subcategory ? " · " + artLabel(teil.subcategory) : ""}`} />
             <div className="flex items-center justify-between gap-4 px-4 py-3">
               <dt className="beschriftung">Farben</dt>
               <dd className="flex flex-wrap items-center justify-end gap-2 text-right">
@@ -111,6 +113,16 @@ export default function TeilDetails() {
               </dd>
             </div>
             <Zeile label="Muster" wert={MUSTER[teil.pattern] ?? teil.pattern} />
+            {(teil.fit || teil.length) && (
+              <Zeile
+                label="Passform · Länge"
+                wert={[teil.fit ? PASSFORMEN[teil.fit] : "", teil.length ? (LAENGEN_JE_KATEGORIE[teil.category]?.[teil.length] ?? teil.length) : ""].filter(Boolean).join(" · ")}
+              />
+            )}
+            <Zeile
+              label="Getragen"
+              wert={teil.wear_count ? `${teil.wear_count}× · zuletzt ${datumKurz(teil.last_worn_on ?? "")}` : "noch nie"}
+            />
             <Zeile label="Material" wert={teil.material || "–"} />
             <Zeile label="Jahreszeiten" wert={name(JAHRESZEITEN, teil.seasons)} />
             <Zeile label="Wärme" wert={WAERME[String(teil.warmth) as keyof typeof WAERME] ?? "–"} />
@@ -123,7 +135,7 @@ export default function TeilDetails() {
               className="knopf-zweit"
               onClick={() => {
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const { id: _i, bild_url, image_path, barcode, ai_confidence, user_edited, is_favorite, created_at, user_id, image_cutout_path, ...m } = teil;
+                const { id: _i, bild_url, image_path, barcode, ai_confidence, user_edited, is_favorite, created_at, user_id, image_cutout_path, wear_count, last_worn_on, ...m } = teil;
                 setBearbeiten(m);
               }}
             >

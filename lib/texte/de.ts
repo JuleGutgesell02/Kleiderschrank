@@ -46,14 +46,44 @@ export const KEIN_STIL = "keiner";
 export const KEIN_STIL_LABEL = "Keine bestimmte Stilrichtung";
 
 export const ANLAESSE = {
+  alltag: "Alltag",
   uni: "Uni",
   arbeit: "Arbeit",
   freizeit: "Freizeit",
   sport: "Sport",
+  ausgehen: "Ausgehen",
   party: "Party",
   date: "Date",
+  festlich: "Festlich",
 } as const;
 export type Anlass = keyof typeof ANLAESSE;
+
+export const PASSFORMEN = {
+  eng: "Eng",
+  normal: "Normal",
+  locker: "Locker",
+  oversized: "Oversized",
+} as const;
+export type Passform = keyof typeof PASSFORMEN;
+
+export const LAENGEN = {
+  kurz: "Kurz",
+  mittel: "Mittel",
+  lang: "Lang",
+} as const;
+export type Laenge = keyof typeof LAENGEN;
+
+/** Was "kurz / mittel / lang" je Kategorie bedeutet (für Formular und KI). Fehlt eine Kategorie, gibt es keine Länge. */
+export const LAENGEN_JE_KATEGORIE: Partial<Record<Kategorie, Record<Laenge, string>>> = {
+  oberteile: { kurz: "Kurz (cropped)", mittel: "Hüftlang", lang: "Lang (über die Hüfte)" },
+  hosen: { kurz: "Kurz (Shorts)", mittel: "7/8", lang: "Lang" },
+  roecke: { kurz: "Mini", mittel: "Midi", lang: "Maxi" },
+  kleider: { kurz: "Mini", mittel: "Midi", lang: "Maxi" },
+  jacken_maentel: { kurz: "Kurz (bis Taille)", mittel: "Hüftlang", lang: "Lang (Oberschenkel oder länger)" },
+};
+
+/** Kategorien, bei denen eine Passform Sinn ergibt */
+export const MIT_PASSFORM: Kategorie[] = ["oberteile", "hosen", "roecke", "kleider", "jacken_maentel"];
 
 export const JAHRESZEITEN = {
   fruehling: "Frühling",
@@ -264,12 +294,21 @@ export const T = {
     keineAlternative: "Keine passende Alternative im Schrank.",
     speichern: "Speichern",
     gespeichert: "Gespeichert",
+    wieFindest: "Wie findest du das Outfit?",
+    danke: "Danke! Das merke ich mir für die nächsten Vorschläge.",
+    gefaellt: "Gefällt mir",
+    gefaelltNicht: "Gefällt mir nicht",
+    heuteGetragen: "Heute getragen",
+    getragen: "Heute getragen",
     wiederholt: "Mit deinen Teilen gibt es gerade kaum neue Kombinationen. Ein paar Vorschläge kennst du schon. Neue Teile bringen mehr Abwechslung.",
     ortWaehlen: "Ort ändern",
     manuell: "Wetter selbst einstellen",
   },
 
   gespeichert: {
+    geplant: "Geplant",
+    geplantLeer: "Noch nichts geplant. Wähle bei einem Outfit unter „Planen für“ einen Tag aus.",
+    planen: "Planen für",
     titel: "Gespeichert",
     alle: "Alle",
     favoriten: "Favoriten",
@@ -278,6 +317,19 @@ export const T = {
     notizPlatzhalter: "z. B. für Freitag, Geburtstag von Lena …",
     notizGespeichert: "Notiz gespeichert",
     notizFehler: "Die Notiz konnte nicht gespeichert werden.",
+  },
+
+  statistik: {
+    titel: "Statistik",
+    link: "Statistik: Was trage ich, was nie?",
+    teile: "Teile im Schrank",
+    anteil: "in den letzten 30 Tagen getragen",
+    erklaerung: "Gezählt wird, wenn du bei einem Outfit auf „Heute getragen“ tippst.",
+    jeKategorie: "Teile pro Kategorie",
+    oft: "Am häufigsten getragen",
+    nie: "Noch nie getragen",
+    nieHinweis: "Vielleicht Zeit für ein neues Outfit damit, oder zum Verkaufen oder Spenden?",
+    nieLeer: "Super, du hast jedes Teil schon mindestens einmal getragen.",
   },
 
   profil: {
