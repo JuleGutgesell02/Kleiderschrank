@@ -91,7 +91,9 @@ export function outfitMoeglich(teile: Pick<Kleidungsstueck, "category">[]) {
 
 /**
  * Vorfiltern per Regel: sortiert aus, was nicht zu Wetter, Anlass oder No-Go-Farben passt.
- * Bleibt für eine Kategorie nichts übrig, werden die Regeln für diese Kategorie gelockert.
+ * Gelockert wird nur, wenn sonst kein vollständiges Outfit möglich wäre (z. B. keine passenden
+ * Schuhe), nicht schon dann, wenn eine Kategorie leer ist. Sonst käme z. B. beim Sport ein Rock
+ * nur deshalb wieder in die Auswahl, weil es keinen Sport-Rock gibt.
  */
 export function vorfiltern(
   teile: Kleidungsstueck[],
@@ -101,17 +103,20 @@ export function vorfiltern(
   const ohneNoGo = teile.filter((t) => !istNoGo(t, profil));
   const basis = ohneNoGo.length ? ohneNoGo : teile;
   const streng = basis.filter((t) => passtZumWetter(t, k) && passtZumAnlass(t, k.anlass));
-  const ergebnis: Kleidungsstueck[] = [];
-  const kategorien = new Set(basis.map((t) => t.category));
-  for (const kat of kategorien) {
-    const s = streng.filter((t) => t.category === kat);
-    if (s.length) {
-      ergebnis.push(...s);
-      continue;
-    }
-    const nurWetter = basis.filter((t) => t.category === kat && passtZumWetter(t, k));
-    ergebnis.push(...(nurWetter.length ? nurWetter : basis.filter((t) => t.category === kat)));
+  const gelockert = (kats: Kategorie[]) => {
+    const inKat = basis.filter((t) => kats.includes(t.category));
+    const nurWetter = inKat.filter((t) => passtZumWetter(t, k));
+    return nurWetter.length ? nurWetter : inKat;
+  };
+  const ergebnis = [...streng];
+  const hat = (kat: Kategorie) => streng.some((t) => t.category === kat);
+  // Kleidung am Körper: gibt es streng gefiltert weder Oberteil + Unterteil noch ein Kleid, lockern
+  const koerperOk = (hat("oberteile") && (hat("hosen") || hat("roecke"))) || hat("kleider");
+  if (!koerperOk) {
+    for (const kat of ["oberteile", "hosen", "roecke", "kleider"] as Kategorie[]) if (!hat(kat)) ergebnis.push(...gelockert([kat]));
   }
+  if (!hat("schuhe")) ergebnis.push(...gelockert(["schuhe"]));
+  if (brauchtJacke(k) && !hat("jacken_maentel")) ergebnis.push(...gelockert(["jacken_maentel"]));
   return ergebnis;
 }
 
@@ -155,6 +160,16 @@ export function poolFuerKi(
     if (!neu) break;
   }
   return ergebnis;
+}
+
+/**
+ * Passen die Teile vom Stil her zusammen? Jedes Teil mit Stil-Angaben muss mindestens einen Stil
+ * mit einem anderen Teil gemeinsam haben (verhindert z. B. Leggings mit Pumps).
+ */
+export function stilStimmig(teile: Pick<Kleidungsstueck, "styles">[]) {
+  const mitStil = teile.filter((t) => t.styles.length > 0);
+  if (mitStil.length < 2) return true;
+  return mitStil.every((t, i) => mitStil.some((u, j) => i !== j && u.styles.some((s) => t.styles.includes(s))));
 }
 
 /** Passen die Farben zusammen? Höchstens zwei auffällige Farben pro Outfit. */
@@ -227,12 +242,20 @@ export function regelVorschlaege(
   const pool = vorfiltern(teile, k, profil);
   const pflicht = pflichtId ? teile.find((t) => t.id === pflichtId) : undefined;
   if (pflicht && !pool.includes(pflicht)) pool.push(pflicht);
-  const sortiert = (kats: Kategorie[]) =>
-    pool
+  // Mit Stil: nur Teile dieses Stils. Ohne Stil: Teile, deren Stile zum Anlass passen.
+  // Gibt es in einer Kategorie keine solchen Teile, sind alle erlaubt.
+  const anlassStile: string[] = ANLASS_STILE[k.anlass as Anlass] ?? [];
+  const passtStil = (t: Kleidungsstueck) =>
+    t.styles.length === 0 || (k.stil === KEIN_STIL ? t.styles.some((s) => anlassStile.includes(s)) : t.styles.includes(k.stil));
+  const sortiert = (kats: Kategorie[]) => {
+    const alle = pool
       .filter((t) => kats.includes(t.category))
       .map((t) => ({ t, p: punkte(t, k, profil) + rnd() * 2.5 }))
       .sort((a, b) => b.p - a.p)
       .map((x) => x.t);
+    const passend = alle.filter(passtStil);
+    return passend.length ? passend : alle;
+  };
 
   const oberteile = sortiert(["oberteile"]);
   const unterteile = sortiert(["hosen", "roecke"]);
@@ -263,7 +286,7 @@ export function regelVorschlaege(
     if (!schuh || koerper.length === 0) break;
     const auswahl = [...koerper, schuh];
     if (taschen.length && rnd() < 0.5) auswahl.push(taschen[Math.floor(rnd() * taschen.length)]);
-    if (!farbenHarmonisch(auswahl) && versuch < 20) {
+    if ((!farbenHarmonisch(auswahl) || !stilStimmig([...koerper, schuh])) && versuch < maxVersuche * 0.75) {
       koerper.forEach((t) => genutzt.add(t.id));
       continue;
     }

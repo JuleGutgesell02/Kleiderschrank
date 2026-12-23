@@ -4,6 +4,7 @@ import {
   kernSchluessel,
   poolFuerKi,
   regelVorschlaege,
+  stilStimmig,
   verlaufSchluessel,
   vorfiltern,
   waehleNeue,
@@ -68,11 +69,13 @@ describe("Anlass und Stil", () => {
     teil({ id: "le", category: "hosen", subcategory: "leggings", styles: ["sportlich"] }),
     teil({ id: "sh", category: "hosen", subcategory: "stoffhose", styles: ["business"] }),
     teil({ id: "pm", category: "schuhe", subcategory: "pumps", styles: ["elegant"] }),
+    teil({ id: "mr", category: "roecke", subcategory: "midirock", styles: ["elegant", "romantisch"] }),
+    teil({ id: "kl", category: "kleider", subcategory: "midikleid", styles: ["romantisch"] }),
     teil({ id: "sn", category: "schuhe", subcategory: "sneaker", styles: ["casual", "sportlich"] }),
   ];
   const sport: OutfitKontext = { anlass: "sport", stil: KEIN_STIL, temperatur: 20, regen: false };
 
-  it("Sport: elegante Teile und Pumps fliegen raus", () => {
+  it("Sport: elegante Teile, Pumps, Rock und Kleid fliegen raus", () => {
     const ids = vorfiltern(sportSchrank(), sport).map((t) => t.id);
     expect(ids.sort()).toEqual(["le", "sn", "ts"]);
   });
@@ -84,6 +87,12 @@ describe("Anlass und Stil", () => {
   it("gibt es keine Sportschuhe, bleiben andere Schuhe erlaubt (Outfit bleibt möglich)", () => {
     const ohneSneaker = sportSchrank().filter((t) => t.id !== "sn");
     expect(vorfiltern(ohneSneaker, sport).some((t) => t.id === "pm")).toBe(true);
+  });
+  it("Leggings und Pumps passen vom Stil her nicht zusammen", () => {
+    const t = sportSchrank();
+    const nach = (id: string) => t.find((x) => x.id === id)!;
+    expect(stilStimmig([nach("le"), nach("ts"), nach("pm")])).toBe(false);
+    expect(stilStimmig([nach("le"), nach("ts"), nach("sn")])).toBe(true);
   });
   it("die KI-Liste enthält alle Kategorien, auch bei sehr vielen Teilen", () => {
     const viele = [
