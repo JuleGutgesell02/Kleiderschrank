@@ -6,14 +6,16 @@
 export const RECHTLICHES = {
   /** Name der verantwortlichen Person(en) */
   verantwortlich: "",
+  /** Einrichtung (steht unter dem Namen in der Anschrift) */
+  einrichtung: "Institut für Journalistik und Kommunikationsforschung",
   /** Straße und Hausnummer (ladungsfähige Anschrift, kein Postfach) */
-  strasse: "",
+  strasse: "Expo Plaza 12",
   /** PLZ und Ort */
-  ort: "",
+  ort: "30539 Hannover-Döhren-Wülfel",
   /** Kontakt-E-Mail für Fragen und Datenschutz-Anfragen */
-  email: "",
+  email: "karakurts@stud.hmtm-hannover.de",
   /** Optional: Hochschule und Kurs, wenn es ein Studienprojekt ist */
-  projekt: "",
+  projekt: "Institut für Journalistik und Kommunikationsforschung, Hochschule für Musik, Theater und Medien Hannover",
   /** Stand der Datenschutzerklärung */
   stand: "Dezember 2026",
   /** Welcher KI-Dienst gerade genutzt wird (bei einem Wechsel in lib/ai hier mit anpassen!) */

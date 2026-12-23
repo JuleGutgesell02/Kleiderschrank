@@ -17,6 +17,8 @@ export default function Datenschutz() {
       <p>
         <Angabe wert={R.verantwortlich} platzhalter="Vor- und Nachname" />
         <br />
+        {R.einrichtung}
+        <br />
         <Angabe wert={R.strasse} platzhalter="Straße und Hausnummer" />, <Angabe wert={R.ort} platzhalter="PLZ und Ort" />
         <br />
         E-Mail: <Angabe wert={R.email} platzhalter="E-Mail-Adresse" />

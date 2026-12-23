@@ -14,6 +14,8 @@ export default function Impressum() {
       <p>
         <Angabe wert={R.verantwortlich} platzhalter="Vor- und Nachname" />
         <br />
+        {R.einrichtung}
+        <br />
         <Angabe wert={R.strasse} platzhalter="Straße und Hausnummer" />
         <br />
         <Angabe wert={R.ort} platzhalter="PLZ und Ort" />
