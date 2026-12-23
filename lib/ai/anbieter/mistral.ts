@@ -16,7 +16,7 @@ export function mistralAnbieter(apiKey: string, modell = "mistral-small-latest")
         body: JSON.stringify({
           model: modell,
           max_tokens: maxTokens,
-          temperature: bild ? 0.1 : 0.3, // Fotos: möglichst genau, Outfits: etwas Abwechslung
+          temperature: bild ? 0.1 : 0.6, // Fotos: möglichst genau, Outfits: mehr Abwechslung
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: system },

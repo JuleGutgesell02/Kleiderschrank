@@ -1,5 +1,6 @@
 "use client";
 import { ChipAuswahl } from "./ChipAuswahl";
+import { ARTEN, findeArt } from "@/lib/arten";
 import { FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, WAERME } from "@/lib/texte/de";
 import type { Kategorie, Muster, TeilMerkmale } from "@/lib/typen";
 
@@ -15,11 +16,16 @@ export function pflichtfelderOk(w: TeilMerkmale) {
  */
 export function TeilFormular({ wert, onChange }: { wert: TeilMerkmale; onChange: (w: TeilMerkmale) => void }) {
   const setze = <K extends keyof TeilMerkmale>(k: K, v: TeilMerkmale[K]) => onChange({ ...wert, [k]: v });
+  // Passt die "Genauere Art" nicht mehr zur neuen Kategorie (z. B. "jeans" bei Oberteile), wird sie geleert.
+  const kategorieWaehlen = (k: Kategorie) => {
+    const art = findeArt(wert.subcategory);
+    onChange({ ...wert, category: k, subcategory: art && ARTEN[art].kategorie !== k ? "" : wert.subcategory });
+  };
 
   return (
     <div className="flex flex-col gap-6">
-      <Feld titel="Kategorie" pflicht>
-        <ChipAuswahl einzeln optionen={KATEGORIEN} werte={[wert.category]} onChange={(w) => w[0] && setze("category", w[0] as Kategorie)} />
+      <Feld titel="Kategorie" pflicht fehlt={!wert.category}>
+        <ChipAuswahl einzeln optionen={KATEGORIEN} werte={[wert.category]} onChange={(w) => w[0] && kategorieWaehlen(w[0] as Kategorie)} />
       </Feld>
       <Feld titel="Farben (Hauptfarbe zuerst, max. 3)" pflicht fehlt={wert.colors.length === 0}>
         <ChipAuswahl farben optionen={FARBEN} werte={wert.colors} onChange={(w) => setze("colors", w.slice(0, 3))} />
@@ -28,7 +34,7 @@ export function TeilFormular({ wert, onChange }: { wert: TeilMerkmale; onChange:
         <ChipAuswahl einzeln optionen={WAERME} werte={wert.warmth ? [String(wert.warmth)] : []} onChange={(w) => w[0] && setze("warmth", Number(w[0]))} />
       </Feld>
       <Feld titel="Name">
-        <input className="eingabe" value={wert.name} maxLength={60} placeholder="z. B. Schwarzer Rollkragenpullover" onChange={(e) => setze("name", e.target.value)} />
+        <input className="eingabe" value={wert.name} maxLength={60} placeholder="z. B. Hellblaue Jeans" onChange={(e) => setze("name", e.target.value)} />
       </Feld>
       <Feld titel="Genauere Art">
         <input className="eingabe" value={wert.subcategory} placeholder="z. B. Jeans, T-Shirt, Sneaker" onChange={(e) => setze("subcategory", e.target.value)} />

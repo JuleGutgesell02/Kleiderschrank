@@ -104,10 +104,11 @@ Damit auch Personen außerhalb eures Teams ihre Bestätigungs-Mail bekommen, bra
 
 ## Kosten im Blick behalten
 
-- **Mistral Experiment, Vercel Hobby, Supabase Free:** 0 €.
+- **Mistral (Prepaid-Guthaben), Vercel Hobby, Supabase Free:** nur das Mistral-Guthaben (ca. 0,05 Cent pro Foto, 0,1 Cent pro Outfit-Anfrage).
 - **Begrenzungen in der App** (in Vercel änderbar, ohne Code):
   - `AI_LIMIT_FOTOS_PRO_TAG` (Standard 40 Fotos pro Person und Tag)
-  - `AI_LIMIT_OUTFITS_PRO_TAG` (Standard 15 Outfit-Anfragen pro Person und Tag)
+  - `AI_LIMIT_OUTFITS_PRO_TAG` (Standard 30 Outfit-Anfragen pro Person und Tag; danach kommen die Vorschläge ohne Meldung aus festen Regeln)
   - `AI_LIMIT_GESAMT_PRO_MONAT` (Standard 2000 KI-Aufrufe für alle zusammen pro Monat)
+- Ist das Mistral-Guthaben leer, antwortet Mistral mit einem Fehler. Die App macht dann 10 Minuten Pause mit der KI und zeigt Regel-Vorschläge. Es entstehen keine weiteren Kosten.
 - **Wer hat wie viel genutzt?** In Supabase → **Table Editor** → `ai_usage`. Jede Zeile ist ein KI-Aufruf mit Datum, Tokens und Kosten in US-Dollar.
 - Wechselt ihr später zu einem bezahlten Anbieter: immer **Prepaid-Guthaben ohne automatisches Nachladen** wählen.

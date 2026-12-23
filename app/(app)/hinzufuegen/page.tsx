@@ -12,11 +12,11 @@ import { blobZuBase64, verkleinereFoto } from "@/lib/bild";
 import { daten } from "@/lib/daten";
 import { modellGeladen, stelleFrei } from "@/lib/freistellen";
 import { T } from "@/lib/texte/de";
-import type { TeilMerkmale } from "@/lib/typen";
+import type { Kategorie, TeilMerkmale } from "@/lib/typen";
 
 const LEER: TeilMerkmale = {
   name: "",
-  category: "oberteile",
+  category: "" as Kategorie, // leer = noch nicht gewählt (Pflichtfeld), keine Vorauswahl
   subcategory: "",
   colors: [],
   pattern: "uni",

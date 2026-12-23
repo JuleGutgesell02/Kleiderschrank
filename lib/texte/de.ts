@@ -31,8 +31,19 @@ export const STILE = {
   boho: "Boho",
   klassisch: "Klassisch",
   vintage: "Vintage",
+  smart_casual: "Smart Casual",
+  business: "Business",
+  preppy: "Preppy",
+  athleisure: "Athleisure",
+  grunge: "Grunge / Edgy",
+  romantisch: "Romantic / Feminine",
+  y2k: "Y2K",
 } as const;
 export type Stil = keyof typeof STILE;
+
+/** Auswahl "Keine bestimmte Stilrichtung" bei der Outfit-Erstellung (kein Stil im Sinne von STILE). */
+export const KEIN_STIL = "keiner";
+export const KEIN_STIL_LABEL = "Keine bestimmte Stilrichtung";
 
 export const ANLAESSE = {
   uni: "Uni",
@@ -253,7 +264,7 @@ export const T = {
     keineAlternative: "Keine passende Alternative im Schrank.",
     speichern: "Speichern",
     gespeichert: "Gespeichert",
-    limit: "Für heute ist das Outfit-Limit erreicht. Die Vorschläge kommen jetzt aus festen Regeln statt von der KI.",
+    wiederholt: "Mit deinen Teilen gibt es gerade kaum neue Kombinationen. Ein paar Vorschläge kennst du schon. Neue Teile bringen mehr Abwechslung.",
     ortWaehlen: "Ort ändern",
     manuell: "Wetter selbst einstellen",
   },

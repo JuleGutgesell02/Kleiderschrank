@@ -11,12 +11,14 @@ import { OutfitKarte } from "@/components/OutfitKarte";
 import { Seite } from "@/components/Seite";
 import { daten, demoModus } from "@/lib/daten";
 import { alternativen, outfitMoeglich, tausche, type OutfitKontext } from "@/lib/outfit/regeln";
-import { ANLAESSE, STILE, T } from "@/lib/texte/de";
-import type { Kleidungsstueck, OutfitVorschlag, Wetter } from "@/lib/typen";
+import { ANLAESSE, KEIN_STIL, KEIN_STIL_LABEL, STILE, T } from "@/lib/texte/de";
+import type { Kleidungsstueck, OutfitTeil, OutfitVorschlag, Wetter } from "@/lib/typen";
 import { useLaden } from "@/lib/useLaden";
 import { ladeWetter, wetterText } from "@/lib/wetter";
 
 const neuerSeed = () => Date.now();
+// "Keine bestimmte Stilrichtung" steht als erste Wahl vor den Stilen
+const STIL_OPTIONEN: Record<string, string> = { [KEIN_STIL]: KEIN_STIL_LABEL, ...STILE };
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const ohneBild = ({ bild_url, ...t }: Kleidungsstueck) => t;
 
@@ -34,8 +36,10 @@ export default function OutfitGenerator() {
   const [mit, setMit] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [ergebnisse, setErgebnisse] = useState<Ergebnis[] | null>(null);
-  const [hinweis, setHinweis] = useState<string | null>(null);
+  const [hinweis, setHinweis] = useState<{ text: string; art: "fehler" | "info" } | null>(null);
   const [tausch, setTausch] = useState<{ index: number; itemId: string } | null>(null);
+  // Outfits, die in dieser Sitzung schon gezeigt wurden (gegen Wiederholungen, max. 30)
+  const [bisher, setBisher] = useState<OutfitTeil[][]>([]);
 
   const teile = useMemo(() => inhalt?.teile ?? [], [inhalt]);
   const nachId = useMemo(() => new Map(teile.map((t) => [t.id, t])), [teile]);
@@ -46,7 +50,8 @@ export default function OutfitGenerator() {
     if (!profil) return;
     /* eslint-disable react-hooks/set-state-in-effect */
     setAnlass((a) => a || profil.typical_occasions[0] || "uni");
-    setStil((s) => s || profil.preferred_styles[0] || "casual");
+    // Standard: keine bestimmte Stilrichtung (das Stilprofil fließt trotzdem als Orientierung ein)
+    setStil((s) => s || KEIN_STIL);
     setMit(new URLSearchParams(window.location.search).get("mit"));
     /* eslint-enable react-hooks/set-state-in-effect */
     if (profil.latitude != null && profil.longitude != null) {
@@ -66,6 +71,8 @@ export default function OutfitGenerator() {
     setLaeuft(true);
     setHinweis(null);
     try {
+      // Im Demo-Modus kennt der Server die gespeicherten Outfits nicht, deshalb schickt der Browser sie mit
+      const gespeichert = demoModus ? (await daten.outfits()).slice(0, 30).map((o) => o.teile) : [];
       const res = await fetch("/api/ki/outfits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -73,21 +80,23 @@ export default function OutfitGenerator() {
           kontext,
           mit,
           seed: neuerSeed(),
+          bisher: [...gespeichert.reverse(), ...bisher].slice(-60),
           // Nur im Demo-Modus schickt der Browser die Teile mit (ohne Fotos)
           ...(demoModus ? { teile: teile.map(ohneBild), profil } : {}),
         }),
       });
       const d = await res.json();
       if (!res.ok) {
-        setHinweis(d.fehler === "zu_wenig_teile" ? T.outfit.zuWenig : T.allgemein.fehler);
+        setHinweis({ art: "fehler", text: d.fehler === "zu_wenig_teile" ? T.outfit.zuWenig : T.allgemein.fehler });
         setErgebnisse(null);
       } else {
         setErgebnisse(d.vorschlaege);
-        if (d.grund === "tageslimit" || d.grund === "monatslimit") setHinweis(T.outfit.limit);
-        if (!d.vorschlaege.length) setHinweis("Mit diesen Einstellungen habe ich kein vollständiges Outfit gefunden. Probiere einen anderen Anlass oder füge mehr Teile hinzu.");
+        setBisher((b) => [...b, ...d.vorschlaege.map((v: OutfitVorschlag) => v.teile)].slice(-30));
+        if (d.wiederholt && d.vorschlaege.length) setHinweis({ art: "info", text: T.outfit.wiederholt });
+        if (!d.vorschlaege.length) setHinweis({ art: "info", text: "Mit diesen Einstellungen habe ich kein vollständiges Outfit gefunden. Probiere einen anderen Anlass oder füge mehr Teile hinzu." });
       }
     } catch {
-      setHinweis(T.allgemein.fehler);
+      setHinweis({ art: "fehler", text: T.allgemein.fehler });
     } finally {
       setLaeuft(false);
     }
@@ -107,7 +116,7 @@ export default function OutfitGenerator() {
       }
       setErgebnisse(neu);
     } catch {
-      setHinweis(T.allgemein.fehler);
+      setHinweis({ art: "fehler", text: T.allgemein.fehler });
     }
   }
 
@@ -151,7 +160,7 @@ export default function OutfitGenerator() {
           </section>
           <section>
             <h2 className="mb-2 font-sans text-sm font-medium">{T.outfit.stil}</h2>
-            <ChipAuswahl einzeln optionen={STILE} werte={[stil]} onChange={(w) => w[0] && setStil(w[0])} />
+            <ChipAuswahl einzeln optionen={STIL_OPTIONEN} werte={[stil]} onChange={(w) => w[0] && setStil(w[0])} />
           </section>
           {mitTeil && (
             <div className="chip chip-aktiv self-start">
@@ -172,7 +181,7 @@ export default function OutfitGenerator() {
             )}
           </button>
 
-          {hinweis && <Meldung art="fehler">{hinweis}</Meldung>}
+          {hinweis && <Meldung art={hinweis.art}>{hinweis.text}</Meldung>}
           {laeuft && <Laden text={T.outfit.laedt} />}
 
           {/* Vorschläge als Feed untereinander */}

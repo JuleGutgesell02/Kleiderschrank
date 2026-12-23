@@ -1,6 +1,6 @@
 // POST /api/ki/analyse – ein Foto von der KI beschreiben lassen.
 // Eingabe: { bild: "<base64>", mime: "image/jpeg" }
-import { analysiereKleidungsstueck, kiAnbieter } from "@/lib/ai";
+import { analysiereKleidungsstueck, kiAnbieter, kiPausiert } from "@/lib/ai";
 import { anfragendePerson, json } from "@/lib/ai/anfrage";
 import { limitErreicht, verbrauchSpeichern } from "@/lib/ai/limits";
 
@@ -30,10 +30,17 @@ export async function POST(req: Request) {
 
   // Keine KI eingerichtet (AI_PROVIDER fehlt oder steht auf "aus"/"demo"):
   // keine erfundenen Beispielwerte speichern, sondern selbst ausfüllen lassen.
-  if (!kiAnbieter()) return json({ fehler: "ki_aus" }, 503);
+  const anbieter = kiAnbieter();
+  if (!anbieter) return json({ fehler: "ki_aus" }, 503);
+  if (kiPausiert()) return json({ fehler: "ki_fehler" }, 503);
 
-  const grund = await limitErreicht(person.sb, person.userId, "foto");
-  if (grund) return json({ fehler: grund }, 429);
+  try {
+    const grund = await limitErreicht(person.sb, person.userId, "foto");
+    if (grund) return json({ fehler: grund }, 429);
+  } catch (e) {
+    console.error("Limit-Prüfung fehlgeschlagen:", e);
+    return json({ fehler: "ki_fehler" }, 503);
+  }
 
   try {
     const { merkmale, verbrauch } = await analysiereKleidungsstueck({ base64: bild, mime });
@@ -41,6 +48,8 @@ export async function POST(req: Request) {
     return json({ merkmale, quelle: verbrauch.anbieter });
   } catch (e) {
     console.error("KI-Analyse fehlgeschlagen:", e);
+    // Fehlgeschlagene Aufrufe zählen mit (sie können trotzdem Kosten verursachen)
+    await verbrauchSpeichern(person.sb, person.userId, "foto", { anbieter: anbieter.name, modell: anbieter.modell, inputTokens: 0, outputTokens: 0, kostenUsd: 0, dauerMs: 0 }, false);
     return json({ fehler: "ki_fehler" }, 502);
   }
 }

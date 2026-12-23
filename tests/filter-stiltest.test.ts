@@ -16,7 +16,7 @@ describe("Schrank-Filter", () => {
 
 describe("Stil-Test", () => {
   it("ermittelt die Stile mit den meisten Likes", () => {
-    expect(werteStilTestAus({ c1: true, c2: true, m1: true, e1: false, st1: false })).toEqual(["casual", "minimalistisch"]);
+    expect(werteStilTestAus({ c1: true, c2: true, m1: true, e1: false, st1: false })).toEqual(["casual", "minimalistisch", "klassisch"]);
     expect(werteStilTestAus({})).toEqual([]);
   });
 });

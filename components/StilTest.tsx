@@ -76,7 +76,8 @@ export function StilTest({ onFertig }: { onFertig: (bewertungen: Record<string, 
 }
 
 function Karte({ karte }: { karte: StilKarte }) {
-  const stilName = karte.stile.map((s) => STILE[s]).join(" & ");
+  // Auf der Karte steht nur der Hauptstil, weitere Stile zählen im Hintergrund mit
+  const stilName = STILE[karte.stile[0]];
   const stichworte = STIL_STICHWORTE[karte.stile[0]];
   return (
     <div className="relative aspect-[3/4] overflow-hidden rounded-[16px] border border-sand bg-flaeche" style={{ background: karte.farbe }}>
