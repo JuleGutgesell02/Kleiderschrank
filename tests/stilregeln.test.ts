@@ -181,3 +181,12 @@ describe("Nachbesserung nach Test im Team", () => {
     expect(o?.teile.find((t) => t.slot === "jacke")?.item_id).toBe("m");
   });
 });
+
+describe("Sporthose", () => {
+  it("eine als „Sporthose“ gespeicherte Hose zählt als Jogginghose, auch mit allgemeiner Art", () => {
+    const h = teil({ id: "sp", category: "hosen", subcategory: "hose", name: "Sporthose" });
+    expect(vorfiltern([h, teil({ category: "hosen", subcategory: "jeans" })], k("party")).map((t) => t.id)).not.toContain("sp");
+    const h2 = teil({ id: "sp2", category: "hosen", subcategory: "Sporthose", name: "Schwarze Hose" });
+    expect(vorfiltern([h2, teil({ category: "hosen", subcategory: "jeans" })], k("party")).map((t) => t.id)).not.toContain("sp2");
+  });
+});

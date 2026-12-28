@@ -5,7 +5,9 @@
 // - Ersatz-Vorschläge, wenn die KI nicht verfügbar ist oder das Limit erreicht ist
 
 import type { Kategorie, Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, Slot } from "@/lib/typen";
-import { artImNamen, findeArt } from "@/lib/arten";
+import { ALLGEMEINE_ART, artImNamen, findeArt } from "@/lib/arten";
+
+const ALLGEMEINE_ARTEN = new Set(Object.values(ALLGEMEINE_ART));
 import { heuteIso, tageZwischen } from "@/lib/datum";
 import { ANLASS_STILE, ANLASS_UNPASSENDE_STILE } from "@/lib/stile";
 import { ANLASS_DRINNEN, DENIM_ARTEN, NEUTRALE_FARBEN, STIL_SCHUHE, artErlaubt, farbregelFuer } from "@/lib/outfit/stilregeln";
@@ -42,7 +44,10 @@ export function brauchtJacke(k: Pick<OutfitKontext, "temperatur" | "regen"> & Pa
 
 /** Art eines Teils (aus der Art-Angabe oder notfalls aus dem Namen). */
 function artVon(t: Pick<Kleidungsstueck, "subcategory" | "name">) {
-  return findeArt(t.subcategory) ?? artImNamen(t.name);
+  const art = findeArt(t.subcategory);
+  // Allgemeine Art ("Hose", "Oberteil"): lieber im Namen nachsehen (z. B. "Sporthose" → Jogginghose)
+  if (!art || ALLGEMEINE_ARTEN.has(art)) return artImNamen(t.name) ?? art;
+  return art;
 }
 
 /** Harte Anlass-Regel für die Art des Teils (z. B. Sport: nur Sneaker/Sportschuhe). Wird nie gelockert. */
