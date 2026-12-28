@@ -109,6 +109,20 @@ describe("Party findet drinnen statt", () => {
     );
     expect(o?.teile.some((t) => t.slot === "jacke")).toBe(false);
   });
+  it("schlägt die KI bei Party eine Jacke vor, wird sie entfernt", () => {
+    const teile = [
+      teil({ id: "o", category: "oberteile" }),
+      teil({ id: "h", category: "hosen" }),
+      teil({ id: "s", category: "schuhe", subcategory: "pumps" }),
+      teil({ id: "j", category: "jacken_maentel", subcategory: "daunenjacke" }),
+    ];
+    const o = pruefeOutfit(
+      { name: "x", reasoning: "", teile: [{ item_id: "j", slot: "jacke" }, { item_id: "o", slot: "oberteil" }, { item_id: "h", slot: "unterteil" }, { item_id: "s", slot: "schuhe" }] },
+      teile,
+      k("party", KEIN_STIL, 7),
+    );
+    expect(o?.teile.map((t) => t.item_id)).toEqual(["o", "h", "s"]);
+  });
   it("ein leichtes Top ist bei Party auch im Winter erlaubt", () => {
     const top = teil({ id: "tp", category: "oberteile", subcategory: "top", warmth: 1 });
     const pulli = teil({ id: "pu", category: "oberteile", subcategory: "pullover", warmth: 4 });

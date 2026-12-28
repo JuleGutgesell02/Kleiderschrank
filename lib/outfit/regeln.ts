@@ -291,6 +291,8 @@ export function pruefeOutfit(
     // Kleid + Oberteil/Unterteil gleichzeitig ist meist nicht gemeint
     for (let i = teile.length - 1; i >= 0; i--) if (teile[i].slot === "unterteil") teile.splice(i, 1);
   }
+  // Drinnen (Party): keine Jacke im Outfit, auch wenn die KI eine vorschlägt
+  if (drinnen(k)) for (let i = teile.length - 1; i >= 0; i--) if (teile[i].slot === "jacke") teile.splice(i, 1);
   if (brauchtJacke(k) && !belegteSlots.has("jacke")) {
     const jacken = alleTeile
       .filter((t) => t.category === "jacken_maentel" && artPasstZumAnlass(t, k.anlass))
