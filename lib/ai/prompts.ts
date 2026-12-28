@@ -133,6 +133,7 @@ ${regelTextFuerKi(args.anlass, args.stil, artLabel)}
 - Achte auf stimmige Proportionen (z. B. weites Oberteil zu schmaler Hose oder kurzes Oberteil zu hoher Taille), falls Passform/Länge angegeben sind.
 - Bevorzuge Teile, die länger nicht getragen wurden. Teile, die vor 0 oder 1 Tag getragen wurden, nur wenn nötig.
 - Nutze nur Kürzel aus der Liste. Kein Teil doppelt im selben Outfit.
+- In Titel und Begründung nur Farben, Muster und Arten nennen, die bei den Teilen in der Liste stehen. Nichts dazuerfinden.
 - Die 4 Outfits sollen sich deutlich unterscheiden: möglichst jedes Outfit mit anderem Oberteil und Unterteil bzw. anderem Kleid.${args.pflicht ? `\n- Jedes Outfit muss das Teil ${args.pflicht} enthalten.` : ""}
 
 Antwortformat:

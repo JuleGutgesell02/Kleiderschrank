@@ -121,7 +121,7 @@ export async function POST(req: Request) {
     const nachId = new Map(teile.map((t) => [t.id, t]));
     const regelkonform = ki.filter((o) => {
       const ts = o.teile.map((x) => nachId.get(x.item_id)).filter((t): t is Kleidungsstueck => !!t);
-      return ts.every((t) => t.id === mit || artPasstZumAnlass(t, k.anlass)) && farbregelOk(ts, k, 1);
+      return ts.every((t) => t.id === mit || artPasstZumAnlass(t, k.anlass)) && farbregelOk(ts, k, 1, true);
     });
     let vorschlaege: OutfitVorschlag[] = waehleNeue(regelkonform, verlauf, 3, mit);
     // Weniger als 3 neue KI-Outfits: mit neuen Regel-Vorschlägen auffüllen (ohne Wiederholungen)
