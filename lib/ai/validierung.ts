@@ -1,7 +1,7 @@
 // Prüft und bereinigt KI-Antworten, damit nur erlaubte Werte in die App gelangen.
-import { ANLAESSE, FARBEN, JAHRESZEITEN, KATEGORIEN, MUSTER, STILE } from "@/lib/texte/de";
+import { ANLAESSE, FARBEN, JAHRESZEITEN, KATEGORIEN, LAENGEN, LAENGEN_JE_KATEGORIE, MIT_PASSFORM, MUSTER, PASSFORMEN, STILE } from "@/lib/texte/de";
 import { ARTEN, artImNamen, findeArt } from "@/lib/arten";
-import type { Kategorie, Muster, OutfitVorschlag, Slot, TeilMerkmale } from "@/lib/typen";
+import type { Kategorie, Laenge, Muster, OutfitVorschlag, Passform, Slot, TeilMerkmale } from "@/lib/typen";
 
 /** Holt das JSON-Objekt aus einem Text, auch wenn die KI es in ```json … ``` verpackt. */
 export function jsonAusText(text: string): unknown {
@@ -99,6 +99,9 @@ export function bereinigeMerkmale(roh: unknown): BereinigteMerkmale {
     subcategory,
     colors,
     pattern: auswahl<Muster>(r.pattern, MUSTER, "uni"),
+    // Passform/Länge nur, wenn sie zur Kategorie passen (z. B. keine Länge bei Schuhen)
+    fit: category && MIT_PASSFORM.includes(category) && normal(r.fit) in PASSFORMEN ? (normal(r.fit) as Passform) : null,
+    length: category && LAENGEN_JE_KATEGORIE[category] && normal(r.length) in LAENGEN ? (normal(r.length) as Laenge) : null,
     material: String(r.material ?? "").trim().toLowerCase().slice(0, 40),
     styles: mehrfach(r.styles, STILE, 4),
     // Anlass wählt die Person selbst (Entscheidung im MVP-Plan)

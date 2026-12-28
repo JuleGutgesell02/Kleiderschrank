@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Meldung } from "@/components/AuthRahmen";
+import { meldeFehler } from "@/components/FehlerMelder";
 import { BottomSheet } from "@/components/BottomSheet";
 import { ChipAuswahl } from "@/components/ChipAuswahl";
 import { IconNeu } from "@/components/Icons";
@@ -22,7 +23,7 @@ const STIL_OPTIONEN: Record<string, string> = { [KEIN_STIL]: KEIN_STIL_LABEL, ..
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const ohneBild = ({ bild_url, ...t }: Kleidungsstueck) => t;
 
-type Ergebnis = OutfitVorschlag & { gespeichertId?: string; favorit?: boolean };
+type Ergebnis = OutfitVorschlag & { gespeichertId?: string; favorit?: boolean; bewertung?: 1 | -1; getragen?: boolean };
 
 export default function OutfitGenerator() {
   const { daten: inhalt, laedt, setDaten, fehler: ladeFehler } = useLaden(async () => {
@@ -49,7 +50,7 @@ export default function OutfitGenerator() {
   useEffect(() => {
     if (!profil) return;
     /* eslint-disable react-hooks/set-state-in-effect */
-    setAnlass((a) => a || profil.typical_occasions[0] || "uni");
+    setAnlass((a) => a || (profil.typical_occasions[0] in ANLAESSE ? profil.typical_occasions[0] : "alltag"));
     // Standard: keine bestimmte Stilrichtung (das Stilprofil fließt trotzdem als Orientierung ein)
     setStil((s) => s || KEIN_STIL);
     setMit(new URLSearchParams(window.location.search).get("mit"));
@@ -81,6 +82,8 @@ export default function OutfitGenerator() {
           mit,
           seed: neuerSeed(),
           bisher: [...gespeichert.reverse(), ...bisher].slice(-60),
+          // Daumen hoch/runter: im Demo-Modus aus dem Browser, sonst lädt der Server sie selbst
+          ...(demoModus ? { feedback: await daten.feedbackListe() } : {}),
           // Nur im Demo-Modus schickt der Browser die Teile mit (ohne Fotos)
           ...(demoModus ? { teile: teile.map(ohneBild), profil } : {}),
         }),
@@ -95,7 +98,8 @@ export default function OutfitGenerator() {
         if (d.wiederholt && d.vorschlaege.length) setHinweis({ art: "info", text: T.outfit.wiederholt });
         if (!d.vorschlaege.length) setHinweis({ art: "info", text: "Mit diesen Einstellungen habe ich kein vollständiges Outfit gefunden. Probiere einen anderen Anlass oder füge mehr Teile hinzu." });
       }
-    } catch {
+    } catch (e) {
+      meldeFehler(e);
       setHinweis({ art: "fehler", text: T.allgemein.fehler });
     } finally {
       setLaeuft(false);
@@ -115,7 +119,36 @@ export default function OutfitGenerator() {
         neu[i] = { ...e, gespeichertId: id, favorit };
       }
       setErgebnisse(neu);
-    } catch {
+    } catch (e) {
+      meldeFehler(e);
+      setHinweis({ art: "fehler", text: T.allgemein.fehler });
+    }
+  }
+
+  /** Daumen hoch/runter: wird gespeichert und bei den nächsten Vorschlägen berücksichtigt */
+  async function bewerten(i: number, rating: 1 | -1) {
+    if (!ergebnisse || !kontext) return;
+    const e = ergebnisse[i];
+    if (e.bewertung === rating) return;
+    try {
+      await daten.feedbackGeben({ item_ids: e.teile.map((t) => t.item_id), rating, occasion: kontext.anlass, style: kontext.stil });
+      setErgebnisse((alt) => alt && alt.map((x, j) => (j === i ? { ...x, bewertung: rating } : x)));
+    } catch (e) {
+      meldeFehler(e);
+      setHinweis({ art: "fehler", text: T.allgemein.fehler });
+    }
+  }
+
+  /** "Heute getragen": speichert das Outfit (falls nötig) und zählt die Teile als getragen */
+  async function heuteGetragen(i: number) {
+    if (!ergebnisse || !kontext || !wetter) return;
+    const e = ergebnisse[i];
+    try {
+      const id = e.gespeichertId ?? (await daten.outfitSpeichern(e, { occasion: kontext.anlass, style: kontext.stil, weather_summary: wetterText(wetter) }, false));
+      await daten.outfitGetragen(id);
+      setErgebnisse((alt) => alt && alt.map((x, j) => (j === i ? { ...x, gespeichertId: id, getragen: true } : x)));
+    } catch (e) {
+      meldeFehler(e);
       setHinweis({ art: "fehler", text: T.allgemein.fehler });
     }
   }
@@ -198,8 +231,34 @@ export default function OutfitGenerator() {
                   onFavorit={() => speichern(i, !e.favorit)}
                   onTeilTippen={(itemId) => setTausch({ index: i, itemId })}
                   fuss={
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="beschriftung">Tippe auf ein Teil, um es zu tauschen</span>
+                    <div className="flex flex-col gap-3 text-sm">
+                      <div className="flex items-center gap-2">
+                        <span className="beschriftung flex-1">{e.bewertung ? T.outfit.danke : T.outfit.wieFindest}</span>
+                        <button
+                          aria-label={T.outfit.gefaellt}
+                          aria-pressed={e.bewertung === 1}
+                          className={`chip px-3 ${e.bewertung === 1 ? "chip-aktiv" : ""}`}
+                          onClick={() => bewerten(i, 1)}
+                        >
+                          👍
+                        </button>
+                        <button
+                          aria-label={T.outfit.gefaelltNicht}
+                          aria-pressed={e.bewertung === -1}
+                          className={`chip px-3 ${e.bewertung === -1 ? "chip-aktiv" : ""}`}
+                          onClick={() => bewerten(i, -1)}
+                        >
+                          👎
+                        </button>
+                      </div>
+                    <div className="flex items-center justify-between gap-3">
+                      {e.getragen ? (
+                        <span className="text-mauve">{T.outfit.getragen} ✓</span>
+                      ) : (
+                        <button className="knopf-text" onClick={() => heuteGetragen(i)}>
+                          {T.outfit.heuteGetragen}
+                        </button>
+                      )}
                       {e.gespeichertId ? (
                         <Link href="/gespeichert" className="knopf-text">
                           {T.outfit.gespeichert} ✓
@@ -209,6 +268,8 @@ export default function OutfitGenerator() {
                           {T.outfit.speichern}
                         </button>
                       )}
+                    </div>
+                      <span className="beschriftung">Tippe auf ein Teil, um es zu tauschen</span>
                     </div>
                   }
                 />

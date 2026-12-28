@@ -14,7 +14,8 @@ import { bereinigeMerkmale, bereinigeOutfits, jsonAusText } from "./validierung"
 import { kostenUsd } from "./kosten";
 import { artLabel } from "@/lib/arten";
 import { kernSchluessel, mitPflichtteil, poolFuerKi, pruefeOutfit, type OutfitKontext } from "@/lib/outfit/regeln";
-import { KATEGORIEN, STILE, type Anlass } from "@/lib/texte/de";
+import { tageZwischen } from "@/lib/datum";
+import { KATEGORIEN, LAENGEN, PASSFORMEN, STILE, type Anlass } from "@/lib/texte/de";
 import { listeZuText } from "@/lib/textliste";
 import type { Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, TeilMerkmale } from "@/lib/typen";
 
@@ -136,6 +137,8 @@ export async function schlageOutfitsVor(
   profil?: Profil | null,
   pflichtId?: string | null,
   bisher: OutfitTeil[][] = [],
+  feedback: { gut: OutfitTeil[][]; schlecht: OutfitTeil[][] } = { gut: [], schlecht: [] },
+  heute = new Date().toISOString().slice(0, 10),
 ): Promise<{ vorschlaege: OutfitVorschlag[]; verbrauch: Verbrauch }> {
   const anbieter = kiAnbieter();
   if (!anbieter) throw new KiFehler("Keine KI eingerichtet (Demo-Modus)");
@@ -148,21 +151,30 @@ export async function schlageOutfitsVor(
   const zeilen = pool.map((t, i) => {
     const kuerzel = `t${i + 1}`;
     kuerzelZuId.set(kuerzel, t.id);
-    return [kuerzel, KATEGORIEN[t.category], artLabel(t.subcategory) || "-", t.name, t.colors.join("/"), t.pattern, t.styles.join("/") || "-", t.warmth, t.rain_ok ? "ja" : "nein"].join(" | ");
+    const schnitt = [t.fit ? PASSFORMEN[t.fit] : "", t.length ? LAENGEN[t.length] : ""].filter(Boolean).join("/") || "-";
+    const getragen = t.last_worn_on ? `vor ${Math.max(0, tageZwischen(t.last_worn_on, heute))} T` : "nie";
+    return [kuerzel, KATEGORIEN[t.category], artLabel(t.subcategory) || "-", t.name, t.colors.join("/"), t.pattern, schnitt, t.styles.join("/") || "-", t.warmth, t.rain_ok ? "ja" : "nein", getragen].join(" | ");
   });
 
   // Frühere Kombinationen (neueste zuerst), nur der Kern und nur mit Teilen aus der Liste.
   // Höchstens 15 Zeilen, damit die Anfrage klein und günstig bleibt.
   const idZuKuerzel = new Map([...kuerzelZuId].map(([k, id]) => [id, k]));
-  const frueher: string[] = [];
-  for (const o of bisher) {
-    const kern = kernSchluessel(o).split("+").filter(Boolean);
-    const kuerzel = kern.map((id) => idZuKuerzel.get(id));
-    if (kern.length < 2 || kuerzel.some((x) => !x)) continue;
-    const zeile = kuerzel.join(" + ");
-    if (!frueher.includes(zeile)) frueher.push(zeile);
-    if (frueher.length >= 15) break;
-  }
+  const alsZeilen = (outfits: OutfitTeil[][], max: number) => {
+    const zeilen: string[] = [];
+    for (const o of outfits) {
+      const kern = kernSchluessel(o).split("+").filter(Boolean);
+      const kuerzel = kern.map((id) => idZuKuerzel.get(id));
+      if (kern.length < 2 || kuerzel.some((x) => !x)) continue;
+      const zeile = kuerzel.join(" + ");
+      if (!zeilen.includes(zeile)) zeilen.push(zeile);
+      if (zeilen.length >= max) break;
+    }
+    return zeilen;
+  };
+  const frueher = alsZeilen(bisher, 15);
+  // Daumen hoch/runter: höchstens je 8 Zeilen
+  const gefallen = alsZeilen(feedback.gut, 8);
+  const nichtGefallen = alsZeilen(feedback.schlecht, 8);
 
   const { wert, verbrauch } = await messen(anbieter, async () => {
     const a = await anbieter.frage({
@@ -175,6 +187,8 @@ export async function schlageOutfitsVor(
         profil: profilText(profil),
         pflicht: pflicht ? `t${pool.indexOf(pflicht) + 1}` : undefined,
         frueher,
+        gefallen,
+        nichtGefallen,
       }),
       maxTokens: 1100,
     });

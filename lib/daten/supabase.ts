@@ -1,7 +1,7 @@
 "use client";
 import { FOTO_BUCKET } from "@/lib/supabase/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import type { GespeichertesOutfit, Kleidungsstueck, OutfitTeil, Profil } from "@/lib/typen";
+import type { GespeichertesOutfit, Kleidungsstueck, OutfitFeedback, OutfitTeil, Profil } from "@/lib/typen";
 import type { Datenspeicher } from "./index";
 
 const sb = () => supabaseBrowser();
@@ -135,6 +135,21 @@ export const supabaseDaten: Datenspeicher = {
 
   async outfitLoeschen(id) {
     pruefe(await sb().from("outfits").delete().eq("id", id));
+  },
+
+  async outfitGetragen(id, tag) {
+    pruefe(await sb().rpc("outfit_getragen", tag ? { p_outfit_id: id, p_tag: tag } : { p_outfit_id: id }));
+  },
+
+  async feedbackGeben(fb) {
+    pruefe(await sb().from("outfit_feedback").insert({ item_ids: fb.item_ids, rating: fb.rating, occasion: fb.occasion ?? null, style: fb.style ?? null }));
+  },
+
+  async feedbackListe() {
+    const rows = pruefe(
+      await sb().from("outfit_feedback").select("item_ids, rating, occasion, style, created_at").order("created_at", { ascending: false }).limit(100),
+    );
+    return (rows ?? []) as OutfitFeedback[];
   },
 
   async profilbildSpeichern(foto) {

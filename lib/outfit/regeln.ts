@@ -6,6 +6,7 @@
 
 import type { Kategorie, Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, Slot } from "@/lib/typen";
 import { artImNamen, findeArt } from "@/lib/arten";
+import { heuteIso, tageZwischen } from "@/lib/datum";
 import { ANLASS_STILE, ANLASS_UNPASSENDE_ARTEN, ANLASS_UNPASSENDE_STILE } from "@/lib/stile";
 import { ANLAESSE, KEIN_STIL, STILE, type Anlass, type Stil } from "@/lib/texte/de";
 
@@ -120,7 +121,7 @@ export function vorfiltern(
   return ergebnis;
 }
 
-function punkte(t: Kleidungsstueck, k: OutfitKontext, profil?: Pick<Profil, "favorite_colors" | "preferred_styles"> | null) {
+export function punkte(t: Kleidungsstueck, k: OutfitKontext, profil?: Pick<Profil, "favorite_colors" | "preferred_styles"> | null) {
   let p = 0;
   const ohneStil = k.stil === KEIN_STIL;
   if (!ohneStil && t.styles.includes(k.stil)) p += 3;
@@ -129,6 +130,13 @@ function punkte(t: Kleidungsstueck, k: OutfitKontext, profil?: Pick<Profil, "fav
   if (profil?.preferred_styles?.some((s) => t.styles.includes(s))) p += 1;
   if (t.colors.some((c) => profil?.favorite_colors?.includes(c))) p += 1;
   if (t.is_favorite) p += 0.5;
+  // Lange nicht getragen: nach vorn. Gestern oder heute getragen: nach hinten.
+  if (!t.last_worn_on) p += 0.3;
+  else {
+    const tage = tageZwischen(t.last_worn_on, heuteIso());
+    if (tage <= 1) p -= 1.5;
+    else if (tage >= 14) p += 0.5;
+  }
   if (k.regen && t.rain_ok) p += 1;
   return p;
 }

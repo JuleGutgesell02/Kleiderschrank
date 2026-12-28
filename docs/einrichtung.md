@@ -96,9 +96,42 @@ Kontrolle: In der App unter **Profil** steht bei „KI-Nutzung heute“ jetzt `m
 
 ---
 
-## 5. E-Mail-Versand für Freundinnen und Freunde
+## 5. E-Mail-Versand für alle (Gmail, kostenlos)
 
-Damit auch Personen außerhalb eures Teams ihre Bestätigungs-Mail bekommen, braucht Supabase einen eigenen E-Mail-Dienst (kostenlos, z. B. Brevo). Claude schreibt euch dafür eine eigene Anleitung, sobald ihr so weit seid.
+Ohne eigenen Mail-Dienst schickt Supabase Bestätigungs-Mails nur an euer Team. Mit einem Gmail-Konto geht es an alle (bis 30 Mails pro Stunde).
+
+1. Gmail-Konto fürs Team anlegen und unter https://myaccount.google.com/security die **Bestätigung in zwei Schritten** einschalten.
+2. Unter https://myaccount.google.com/apppasswords ein **App-Passwort** erstellen (Name: smartrobe). Das 16-stellige Passwort nur in Supabase eintragen, **nie in den Chat oder ins Repository**.
+3. Supabase → **Authentication** → **Emails** → **SMTP Settings** → **Enable custom SMTP**:
+   - Sender email: eure Gmail-Adresse · Sender name: `smartrobe`
+   - Host: `smtp.gmail.com` · Port: `465`
+   - Username: eure Gmail-Adresse · Password: das App-Passwort
+4. Speichern, dann unter **Authentication** → **Sign In / Providers** → **Email** wieder **Confirm email** einschalten.
+5. Testen: mit einer anderen Adresse registrieren und schauen, ob die Mail ankommt (auch im Spam-Ordner).
+
+---
+
+## 6. Neue Datenbank-Datei (Dezember 2026)
+
+Für 👍/👎, „Heute getragen“, Planen, Passform/Länge und Fehlerberichte braucht die Datenbank neue Felder.
+**Wichtig: zuerst diese Datei ausführen, dann den Pull Request mergen.** Sonst schlägt das Speichern neuer Teile fehl.
+
+1. Datei `supabase/migrations/20261223120000_feedback_getragen_planung.sql` auf GitHub öffnen und den Inhalt kopieren.
+2. Supabase → **SQL Editor** → **New query** → einfügen → **Run**. Die Datei darf mehrmals ausgeführt werden.
+3. Erscheint der Hinweis „automatisches Löschen nicht eingerichtet“: Supabase → **Database** → **Extensions** → `pg_cron` einschalten und die Datei noch einmal ausführen. (Dann werden Fehlerberichte nach 90 Tagen automatisch gelöscht.)
+
+**Fehlerberichte ansehen:** Supabase → **Table Editor** → `error_logs`. `source = browser` heißt: Fehler im Handy/Browser, `server` heißt: Fehler bei der KI-Anfrage.
+
+---
+
+## 7. Impressum und Datenschutz ausfüllen
+
+Alle Angaben stehen in **einer** Datei: `lib/rechtliches.ts` (Name, Anschrift, E-Mail, Projekt). Solange etwas fehlt, ist es in der App rosa als „[bitte eintragen]“ markiert.
+Vor dem öffentlichen Start:
+- Angaben eintragen (Impressum braucht eine echte Anschrift, kein Postfach).
+- In der Mistral-Konsole unter **Admin → Privacy** prüfen, dass eure Daten **nicht zum Training** verwendet werden (so steht es in der Datenschutzerklärung).
+- Kommt ein neuer Dienst dazu (anderer KI-Anbieter, anderer Mail-Dienst), `lib/rechtliches.ts` und die Datenschutzseite anpassen.
+- Die Texte sind ein sorgfältiger Entwurf, aber keine Rechtsberatung: am besten vom Datenschutz eurer Hochschule kurz drüberschauen lassen.
 
 ---
 

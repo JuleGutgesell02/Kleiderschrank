@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { meldeFehler } from "@/components/FehlerMelder";
 
 /** Lädt Daten beim Öffnen der Seite (und wenn sich `schluessel` ändert) und bietet "neu laden" an. */
 export function useLaden<T>(laden: () => Promise<T>, schluessel = "") {
@@ -17,6 +18,7 @@ export function useLaden<T>(laden: () => Promise<T>, schluessel = "") {
       setDaten(await ladenRef.current());
       setFehler(null);
     } catch (e) {
+      meldeFehler(e);
       setFehler(e instanceof Error ? e.message : String(e));
     } finally {
       setLaedt(false);

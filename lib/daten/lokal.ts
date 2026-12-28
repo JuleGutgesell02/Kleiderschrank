@@ -3,13 +3,14 @@
 // Gedacht zum Ausprobieren der Oberfläche, bevor Supabase eingerichtet ist.
 
 import { blobZuDataUrl, verkleinereFoto } from "@/lib/bild";
-import type { GespeichertesOutfit, Kleidungsstueck, Profil } from "@/lib/typen";
+import type { GespeichertesOutfit, Kleidungsstueck, OutfitFeedback, Profil } from "@/lib/typen";
+import { heuteIso } from "@/lib/datum";
 import type { Datenspeicher } from "./index";
 
 const SCHLUESSEL = "kleiderschrank-demo-v1";
 const BILD = (id: string) => `kleiderschrank-demo-bild-${id}`;
 
-type Speicher = { profil: Profil; teile: Kleidungsstueck[]; outfits: GespeichertesOutfit[] };
+type Speicher = { profil: Profil; teile: Kleidungsstueck[]; outfits: GespeichertesOutfit[]; feedback?: OutfitFeedback[] };
 
 const LEERES_PROFIL: Profil = {
   id: "demo",
@@ -128,6 +129,26 @@ export const lokaleDaten: Datenspeicher = {
     const s = lesen();
     s.outfits = s.outfits.filter((o) => o.id !== id);
     schreiben(s);
+  },
+  async outfitGetragen(id, tag) {
+    const s = lesen();
+    const t = tag ?? heuteIso();
+    const outfit = s.outfits.find((o) => o.id === id);
+    if (!outfit) return;
+    outfit.worn_on = t;
+    const ids = new Set(outfit.teile.map((x) => x.item_id));
+    s.teile = s.teile.map((x) =>
+      ids.has(x.id) ? { ...x, wear_count: (x.wear_count ?? 0) + 1, last_worn_on: !x.last_worn_on || x.last_worn_on < t ? t : x.last_worn_on } : x,
+    );
+    schreiben(s);
+  },
+  async feedbackGeben(fb) {
+    const s = lesen();
+    s.feedback = [{ ...fb, created_at: new Date().toISOString() }, ...(s.feedback ?? [])].slice(0, 100);
+    schreiben(s);
+  },
+  async feedbackListe() {
+    return lesen().feedback ?? [];
   },
   async profilbildSpeichern(foto) {
     const url = await blobZuDataUrl(await verkleinereFoto(foto, 400));

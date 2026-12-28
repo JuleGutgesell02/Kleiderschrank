@@ -1,9 +1,9 @@
 // Gemeinsame Datentypen der App. Sie entsprechen den Tabellen in
 // supabase/migrations/ (Feldnamen englisch, wie in der Datenbank).
 
-import type { Anlass, Jahreszeit, Kategorie, Muster, Stil } from "@/lib/texte/de";
+import type { Anlass, Jahreszeit, Kategorie, Laenge, Muster, Passform, Stil } from "@/lib/texte/de";
 
-export type { Anlass, Jahreszeit, Kategorie, Muster, Stil };
+export type { Anlass, Jahreszeit, Kategorie, Laenge, Muster, Passform, Stil };
 
 export type Profil = {
   id: string;
@@ -37,6 +37,10 @@ export type TeilMerkmale = {
   seasons: string[];
   warmth: number;
   rain_ok: boolean;
+  /** Passform: eng, normal, locker, oversized (leer = unbekannt) */
+  fit?: Passform | null;
+  /** Länge: kurz, mittel, lang (Bedeutung je Kategorie, siehe LAENGEN in texte/de.ts) */
+  length?: Laenge | null;
 };
 
 export type Kleidungsstueck = TeilMerkmale & {
@@ -49,6 +53,10 @@ export type Kleidungsstueck = TeilMerkmale & {
   user_edited: boolean;
   is_favorite: boolean;
   created_at: string;
+  /** Wie oft über "Heute getragen" getragen */
+  wear_count?: number;
+  /** Zuletzt getragen (Datum JJJJ-MM-TT) */
+  last_worn_on?: string | null;
   /** Nur im Browser: anzeigbare Bild-Adresse (signierte URL oder Daten-URL) */
   bild_url?: string;
 };
@@ -73,9 +81,16 @@ export type GespeichertesOutfit = {
   is_favorite: boolean;
   /** Eigene Notiz, z. B. für welchen Tag das Outfit gedacht ist */
   note?: string | null;
+  /** Für diesen Tag geplant (JJJJ-MM-TT) */
+  planned_for?: string | null;
+  /** Zuletzt getragen (JJJJ-MM-TT) */
+  worn_on?: string | null;
   created_at: string;
   teile: OutfitTeil[];
 };
+
+/** Daumen hoch (1) oder runter (-1) zu einer Kombination */
+export type OutfitFeedback = { item_ids: string[]; rating: 1 | -1; occasion?: string | null; style?: string | null; created_at?: string };
 
 export type Wetter = {
   ort: string;

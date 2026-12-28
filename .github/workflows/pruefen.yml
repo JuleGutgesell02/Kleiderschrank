@@ -1,0 +1,63 @@
+# Automatische Prüfung bei jedem Pull Request und jedem Push auf main.
+# Kostenlos (GitHub Actions). Ergebnis: im Pull Request unten bei "Checks".
+name: Prüfen
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Code, Tests und Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typen
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Build (Demo-Modus, ohne geheime Schlüssel)
+        run: npm run build
+
+  datenbank:
+    name: Datenbank-Rechte
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Supabase-Nachbau, alle Migrationen (zweimal) und Rechte-Tests
+        run: |
+          set -e
+          psql -q -v ON_ERROR_STOP=1 -c "create database t"
+          psql -q -v ON_ERROR_STOP=1 -d t -f supabase/tests/supabase-nachbau.sql
+          for runde in 1 2; do
+            for f in supabase/migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d t -f "$f" > /dev/null 2>&1 || { echo "Fehler in $f"; psql -v ON_ERROR_STOP=1 -d t -f "$f"; exit 1; }; done
+          done
+          psql -v ON_ERROR_STOP=1 -d t -f supabase/tests/rechte-test.sql > ausgabe.txt 2>&1
+          psql -v ON_ERROR_STOP=1 -d t -f supabase/tests/rechte-test-feedback.sql >> ausgabe.txt 2>&1
+          cat ausgabe.txt
+          if grep -q "FEHLER" ausgabe.txt; then echo "Rechte-Test fehlgeschlagen"; exit 1; fi

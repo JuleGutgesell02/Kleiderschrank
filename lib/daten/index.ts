@@ -5,7 +5,7 @@
 // Die Seiten rufen nur die Funktionen von `daten` auf und wissen nicht, welche Variante läuft.
 
 import { supabaseEingerichtet } from "@/lib/supabase/config";
-import type { GespeichertesOutfit, Kleidungsstueck, OutfitVorschlag, Profil, TeilMerkmale } from "@/lib/typen";
+import type { GespeichertesOutfit, Kleidungsstueck, OutfitFeedback, OutfitVorschlag, Profil, TeilMerkmale } from "@/lib/typen";
 import { lokaleDaten } from "./lokal";
 import { supabaseDaten } from "./supabase";
 
@@ -29,7 +29,12 @@ export interface Datenspeicher {
   teilLoeschen(id: string): Promise<void>;
   outfits(): Promise<GespeichertesOutfit[]>;
   outfitSpeichern(vorschlag: OutfitVorschlag, meta: OutfitMeta, favorit: boolean): Promise<string>;
-  outfitAendern(id: string, aenderung: { is_favorite?: boolean; note?: string | null }): Promise<void>;
+  outfitAendern(id: string, aenderung: { is_favorite?: boolean; note?: string | null; planned_for?: string | null }): Promise<void>;
+  /** "Heute getragen": zählt für alle Teile des Outfits mit */
+  outfitGetragen(id: string, tag?: string): Promise<void>;
+  /** Daumen hoch/runter zu einer Kombination (auch ungespeichert) */
+  feedbackGeben(fb: OutfitFeedback): Promise<void>;
+  feedbackListe(): Promise<OutfitFeedback[]>;
   /** Profilbild hochladen, gibt die anzeigbare Adresse zurück */
   profilbildSpeichern(foto: Blob): Promise<string>;
   profilbildUrl(pfad: string | null | undefined): Promise<string | null>;
@@ -40,3 +45,4 @@ export interface Datenspeicher {
 
 export const daten: Datenspeicher = supabaseEingerichtet ? supabaseDaten : lokaleDaten;
 export const demoModus = !supabaseEingerichtet;
+
