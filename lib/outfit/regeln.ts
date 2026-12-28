@@ -258,10 +258,12 @@ export function farbZaehlung(teile: FarbTeil[]) {
  * Halten Farben und Muster die Regel ein? Mit Stil gilt die Farbregel des Stils, ohne Stil die des Anlasses.
  * `toleranz` erlaubt so viele Überschreitungen je Wert (für die Prüfung von KI-Outfits: nur klare Verstöße).
  */
-export function farbregelOk(teile: FarbTeil[], k: Pick<OutfitKontext, "stil" | "anlass">, toleranz = 0) {
+export function farbregelOk(teile: FarbTeil[], k: Pick<OutfitKontext, "stil" | "anlass">, toleranz = 0, nullStreng = false) {
   const r = farbregelFuer(k.stil, k.anlass);
   const z = farbZaehlung(teile);
-  return z.akzente <= r.akzente + toleranz && z.farben <= r.farben + toleranz && z.muster <= r.muster + toleranz;
+  // nullStreng: "keine" (z. B. Minimalistisch: keine kräftigen Farben, keine Muster) gilt ohne Toleranz
+  const grenze = (wert: number) => (nullStreng && wert === 0 ? 0 : wert + toleranz);
+  return z.akzente <= grenze(r.akzente) && z.farben <= r.farben + toleranz && z.muster <= grenze(r.muster);
 }
 
 /**
@@ -296,7 +298,8 @@ export function pruefeOutfit(
   if (brauchtJacke(k) && !belegteSlots.has("jacke")) {
     const jacken = alleTeile
       .filter((t) => t.category === "jacken_maentel" && artPasstZumAnlass(t, k.anlass))
-      .sort((a, b) => (k.regen ? Number(b.rain_ok) - Number(a.rain_ok) : 0) || b.warmth - a.warmth);
+      // Erst Regen, dann passend zu Stil und Anlass (z. B. Mantel statt Daunenjacke bei Elegant), dann Wärme
+      .sort((a, b) => (k.regen ? Number(b.rain_ok) - Number(a.rain_ok) : 0) || punkte(b, k) - punkte(a, k) || b.warmth - a.warmth);
     if (jacken[0]) teile.push({ item_id: jacken[0].id, slot: "jacke" });
   }
   return { ...vorschlag, teile };

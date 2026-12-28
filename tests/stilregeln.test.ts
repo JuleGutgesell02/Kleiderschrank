@@ -142,3 +142,42 @@ describe("KI-Anweisung", () => {
     expect(p).toContain("drinnen");
   });
 });
+
+describe("Nachbesserung nach Test im Team", () => {
+  it("Party: kein Pullover oder Strick, Festlich: keine Daunenjacke", () => {
+    expect(artErlaubt("pullover", "oberteile", "party")).toBe(false);
+    expect(artErlaubt("cardigan", "oberteile", "party")).toBe(false);
+    expect(artErlaubt("langarmshirt", "oberteile", "party")).toBe(true);
+    expect(artErlaubt("daunenjacke", "jacken_maentel", "festlich")).toBe(false);
+    expect(artErlaubt("mantel", "jacken_maentel", "festlich")).toBe(true);
+  });
+  it("Track Pants werden als Jogginghose erkannt", async () => {
+    const { findeArt } = await import("@/lib/arten");
+    expect(findeArt("Track Pants")).toBe("jogginghose");
+    expect(artErlaubt(findeArt("trackpants"), "hosen", "party")).toBe(false);
+  });
+  it("Minimalistisch: bei KI-Outfits keine Toleranz für kräftige Farben", () => {
+    const o = [
+      teil({ category: "oberteile", colors: ["dunkelblau"] }),
+      teil({ category: "roecke", colors: ["braun"] }),
+      teil({ category: "schuhe", colors: ["silber"] }),
+    ];
+    expect(farbregelOk(o, k("festlich", "minimalistisch"), 1, true)).toBe(false);
+    expect(farbregelOk(o, k("festlich", "elegant"), 1, true)).toBe(true);
+  });
+  it("bei Festlich wird ein Mantel statt der Daunenjacke ergänzt", () => {
+    const teile = [
+      teil({ id: "o", category: "oberteile" }),
+      teil({ id: "r", category: "roecke" }),
+      teil({ id: "s", category: "schuhe", subcategory: "ballerinas" }),
+      teil({ id: "d", category: "jacken_maentel", subcategory: "daunenjacke", warmth: 5 }),
+      teil({ id: "m", category: "jacken_maentel", subcategory: "mantel", warmth: 4 }),
+    ];
+    const o = pruefeOutfit(
+      { name: "x", reasoning: "", teile: [{ item_id: "o", slot: "oberteil" }, { item_id: "r", slot: "unterteil" }, { item_id: "s", slot: "schuhe" }] },
+      teile,
+      k("festlich", "minimalistisch", 3),
+    );
+    expect(o?.teile.find((t) => t.slot === "jacke")?.item_id).toBe("m");
+  });
+});

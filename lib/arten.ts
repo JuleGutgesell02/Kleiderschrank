@@ -34,7 +34,7 @@ export const ARTEN: Record<string, Art> = {
   stoffhose: { label: "Stoffhose", kategorie: "hosen", merkmal: "glatter gewebter Stoff, oft Bügelfalte, kein Denim", synonyme: ["anzughose", "bundfaltenhose", "marlenehose", "palazzohose"] },
   chino: { label: "Chino", kategorie: "hosen", merkmal: "Baumwoll-Twill, schräge Taschen vorne, lässiger als Stoffhose", synonyme: ["chinohose"] },
   leggings: { label: "Leggings", kategorie: "hosen", merkmal: "sehr eng, elastisch, ohne Taschen und ohne Knöpfe", synonyme: ["leggins", "radlerhose"] },
-  jogginghose: { label: "Jogginghose", kategorie: "hosen", merkmal: "weicher Sweatstoff, Gummibund mit Kordel, oft Bündchen am Bein", synonyme: ["jogger", "sweatpants", "trainingshose"] },
+  jogginghose: { label: "Jogginghose", kategorie: "hosen", merkmal: "weicher Sweat- oder Trainingsstoff, Gummibund mit Kordel, oft Bündchen am Bein; auch Trainingshosen mit Seitenstreifen (Track Pants)", synonyme: ["jogger", "sweatpants", "trainingshose", "trackpants", "track_pants", "sporthose"] },
   cargohose: { label: "Cargohose", kategorie: "hosen", merkmal: "aufgesetzte Taschen seitlich am Bein", synonyme: ["cargo", "cargopants"] },
   shorts: { label: "Shorts", kategorie: "hosen", merkmal: "kurze Hose, endet über dem Knie", synonyme: ["kurze_hose", "jeansshorts", "bermuda"] },
   hose: { label: "Hose", kategorie: "hosen", merkmal: "allgemein, wenn die genaue Art unsicher ist" },

@@ -36,11 +36,15 @@ export const ANLASS_NIE: Record<Anlass, string[]> = {
     "clutch", "handtasche", "shopper",
   ],
   ausgehen: [...SPORTKLEIDUNG, "sportschuhe"],
-  party: [...SPORTKLEIDUNG, "hoodie", "sweatshirt", "sportschuhe", "rucksack"],
+  // Party: drinnen und ausgehtauglich, also nichts Dickes oder Gemütliches (Strick, Pullover)
+  party: [
+    ...SPORTKLEIDUNG, "hoodie", "sweatshirt", "pullover", "rollkragenpullover", "cardigan", "strickjacke", "strickkleid",
+    "sportschuhe", "rucksack", "cap", "muetze",
+  ],
   date: [...SPORTKLEIDUNG, "hoodie", "sportschuhe"],
   festlich: [
     ...SPORTKLEIDUNG, "shorts", "hoodie", "sweatshirt", "cargohose", "jeans", "jeansrock", "jeansjacke",
-    "rucksack", "cap",
+    "daunenjacke", "regenjacke", "rucksack", "cap", "muetze",
   ],
 };
 
