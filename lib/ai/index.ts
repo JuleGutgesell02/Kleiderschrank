@@ -13,7 +13,7 @@ import { KiFehler, type KiAnbieter } from "./typen";
 import { bereinigeMerkmale, bereinigeOutfits, jsonAusText } from "./validierung";
 import { kostenUsd } from "./kosten";
 import { artLabel } from "@/lib/arten";
-import { kernSchluessel, mitPflichtteil, poolFuerKi, pruefeOutfit, type OutfitKontext } from "@/lib/outfit/regeln";
+import { drinnen, kernSchluessel, mitPflichtteil, poolFuerKi, pruefeOutfit, type OutfitKontext } from "@/lib/outfit/regeln";
 import { tageZwischen } from "@/lib/datum";
 import { KATEGORIEN, LAENGEN, PASSFORMEN, STILE, type Anlass } from "@/lib/texte/de";
 import { listeZuText } from "@/lib/textliste";
@@ -183,7 +183,7 @@ export async function schlageOutfitsVor(
         teileListe: zeilen.join("\n"),
         anlass: k.anlass as Anlass,
         stil: k.stil,
-        wetter: `${k.temperatur} °C${k.regen ? ", Regen" : ", trocken"}`,
+        wetter: drinnen(k) ? "egal, der Anlass findet drinnen statt" : `${k.temperatur} °C${k.regen ? ", Regen" : ", trocken"}`,
         profil: profilText(profil),
         pflicht: pflicht ? `t${pool.indexOf(pflicht) + 1}` : undefined,
         frueher,

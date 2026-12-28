@@ -180,24 +180,6 @@ export const ANLASS_HINWEISE: Record<Anlass, string> = {
   festlich: "Hochzeit, Feier, Theater oder Konzert: schick und festlich; keine Sportkleidung, keine Jogginghosen, Hoodies oder Sneaker zum Sport",
 };
 
-/**
- * Arten (subcategory aus lib/arten.ts), die für einen Anlass nicht in Frage kommen.
- * Die Regeln sortieren sie vor der KI aus. Gibt es in einer Kategorie sonst nichts, bleiben sie erlaubt.
- */
-export const ANLASS_UNPASSENDE_ARTEN: Partial<Record<Anlass, string[]>> = {
-  sport: [
-    "bluse", "hemd", "pullunder", "rollkragenpullover", "cardigan",
-    "stoffhose", "chino", "jeans",
-    "minirock", "midirock", "maxirock", "faltenrock", "jeansrock", "rock",
-    "minikleid", "midikleid", "maxikleid", "hemdblusenkleid", "strickkleid", "kleid",
-    "blazer", "mantel", "trenchcoat", "lederjacke",
-    "pumps", "loafer", "ballerinas", "stiefel", "plateauschuhe",
-    "clutch", "handtasche",
-  ],
-  arbeit: ["jogginghose", "leggings", "shorts", "sportschuhe", "trainingsjacke"],
-  festlich: ["jogginghose", "leggings", "shorts", "sportschuhe", "trainingsjacke", "hoodie", "sweatshirt", "cargohose", "rucksack", "cap"],
-};
-
 /** Stile, die ein Teil für einen Anlass ungeeignet machen, wenn es KEINEN anderen Stil hat. */
 export const ANLASS_UNPASSENDE_STILE: Partial<Record<Anlass, Stil[]>> = {
   sport: ["elegant", "business", "klassisch", "romantisch", "smart_casual", "preppy"],

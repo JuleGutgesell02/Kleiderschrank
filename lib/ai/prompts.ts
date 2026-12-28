@@ -1,6 +1,7 @@
 // Die Anweisungen an die KI. Hier lässt sich das Verhalten der KI anpassen,
 // ohne den restlichen Code zu ändern.
-import { ARTEN } from "@/lib/arten";
+import { ARTEN, artLabel } from "@/lib/arten";
+import { regelTextFuerKi } from "@/lib/outfit/stilregeln";
 import { ANLASS_HINWEISE, ANLASS_STILE, stilKurz, stilLang } from "@/lib/stile";
 import {
   ANLAESSE,
@@ -125,8 +126,9 @@ ${args.teileListe}
 ${frueher}${geschmack ? `\n${geschmack}\n` : ""}
 Regeln:
 - Jedes Outfit hat entweder (Oberteil + Hose oder Rock) oder ein Kleid, dazu Schuhe.
-- Der Anlass geht vor: Teile, die nicht zum Anlass passen, nicht verwenden, auch wenn sie zum Stil passen.
-- Unter 15 °C oder bei Regen kommt eine Jacke dazu, falls vorhanden.
+${regelTextFuerKi(args.anlass, args.stil, artLabel)}
+- Teile, die nicht zum Anlass passen, nicht verwenden, auch wenn sie zum Stil passen.
+- Unter 15 °C oder bei Regen kommt eine Jacke dazu, falls vorhanden (außer der Anlass findet drinnen statt).
 - Tasche und ein Accessoire sind optional.
 - Achte auf stimmige Proportionen (z. B. weites Oberteil zu schmaler Hose oder kurzes Oberteil zu hoher Taille), falls Passform/Länge angegeben sind.
 - Bevorzuge Teile, die länger nicht getragen wurden. Teile, die vor 0 oder 1 Tag getragen wurden, nur wenn nötig.

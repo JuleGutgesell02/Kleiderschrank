@@ -8,7 +8,7 @@ import { fehlerSpeichern } from "@/lib/fehlerlog";
 import { feedbackAlsOutfits } from "@/lib/outfit/feedback";
 import { limitErreicht, verbrauchSpeichern } from "@/lib/ai/limits";
 import { KiFehler } from "@/lib/ai/typen";
-import { outfitMoeglich, regelVorschlaege, verlaufSchluessel, waehleNeue, type OutfitKontext } from "@/lib/outfit/regeln";
+import { artPasstZumAnlass, farbregelOk, outfitMoeglich, wasFehlt, regelVorschlaege, verlaufSchluessel, waehleNeue, type OutfitKontext } from "@/lib/outfit/regeln";
 import { ANLAESSE, KEIN_STIL, STILE } from "@/lib/texte/de";
 import type { Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, Slot } from "@/lib/typen";
 
@@ -66,6 +66,8 @@ export async function POST(req: Request) {
   if (person.modus === "demo") {
     const teile = Array.isArray(body.teile) ? body.teile.slice(0, 300) : [];
     if (!outfitMoeglich(teile)) return json({ fehler: "zu_wenig_teile" }, 422);
+    const fehltDemo = wasFehlt(teile, k, body.profil ?? null);
+    if (fehltDemo) return json({ vorschlaege: [], fehlt: fehltDemo, quelle: "regeln" });
     // Kombinationen mit Daumen runter kommen nicht wieder
     const { schlecht } = feedbackAlsOutfits(body.feedback, teile);
     return json({ ...regeln(teile, body.profil ?? null, [...sitzung, ...schlecht]), quelle: "regeln" });
@@ -90,6 +92,9 @@ export async function POST(req: Request) {
   // Was nicht gefallen hat, gilt wie "schon vorgeschlagen" und kommt nicht wieder
   const bisher = [...sitzung, ...gespeichert, ...feedback.schlecht];
   if (!outfitMoeglich(teile)) return json({ fehler: "zu_wenig_teile" }, 422);
+  // Für diesen Anlass fehlen passende Teile (z. B. Sportschuhe): ehrlich sagen statt Unpassendes zeigen, ohne KI-Kosten
+  const fehlt = wasFehlt(teile, k, profil);
+  if (fehlt) return json({ vorschlaege: [], fehlt, quelle: "regeln" });
 
   // Ersatz ohne KI (keine KI eingerichtet, Limit erreicht, KI-Fehler). Für die Person sieht das
   // aus wie ein normales Ergebnis, es gibt keine Fehlermeldung.
@@ -111,7 +116,14 @@ export async function POST(req: Request) {
     const { vorschlaege: ki, verbrauch } = await schlageOutfitsVor(teile, k, profil, mit, bisher, feedback, heuteBerlin());
     await verbrauchSpeichern(sb, userId, "outfit", verbrauch);
     const verlauf = verlaufSchluessel(bisher);
-    let vorschlaege: OutfitVorschlag[] = waehleNeue(ki, verlauf, 3, mit);
+    // KI-Outfits gegenprüfen: Teile müssen zum Anlass passen (außer dem gewünschten Teil "Mit: …"),
+    // klare Verstöße gegen die Farb- und Musterregeln fliegen raus
+    const nachId = new Map(teile.map((t) => [t.id, t]));
+    const regelkonform = ki.filter((o) => {
+      const ts = o.teile.map((x) => nachId.get(x.item_id)).filter((t): t is Kleidungsstueck => !!t);
+      return ts.every((t) => t.id === mit || artPasstZumAnlass(t, k.anlass)) && farbregelOk(ts, k, 1);
+    });
+    let vorschlaege: OutfitVorschlag[] = waehleNeue(regelkonform, verlauf, 3, mit);
     // Weniger als 3 neue KI-Outfits: mit neuen Regel-Vorschlägen auffüllen (ohne Wiederholungen)
     if (vorschlaege.length < 3) {
       const extra = regelVorschlaege(teile, k, profil, 3, seed, mit, [...bisher, ...vorschlaege.map((v) => v.teile)]);

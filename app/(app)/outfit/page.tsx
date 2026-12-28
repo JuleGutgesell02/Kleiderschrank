@@ -94,6 +94,10 @@ export default function OutfitGenerator() {
         setErgebnisse(null);
       } else {
         setErgebnisse(d.vorschlaege);
+        if (d.fehlt) {
+          setHinweis({ art: "info", text: `Für den Anlass „${ANLAESSE[kontext.anlass as keyof typeof ANLAESSE] ?? kontext.anlass}“ fehlen dir passende ${d.fehlt}. Füge welche hinzu oder wähle einen anderen Anlass.` });
+          return;
+        }
         setBisher((b) => [...b, ...d.vorschlaege.map((v: OutfitVorschlag) => v.teile)].slice(-30));
         if (d.wiederholt && d.vorschlaege.length) setHinweis({ art: "info", text: T.outfit.wiederholt });
         if (!d.vorschlaege.length) setHinweis({ art: "info", text: "Mit diesen Einstellungen habe ich kein vollständiges Outfit gefunden. Probiere einen anderen Anlass oder füge mehr Teile hinzu." });

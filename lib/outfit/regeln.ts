@@ -7,7 +7,8 @@
 import type { Kategorie, Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, Slot } from "@/lib/typen";
 import { artImNamen, findeArt } from "@/lib/arten";
 import { heuteIso, tageZwischen } from "@/lib/datum";
-import { ANLASS_STILE, ANLASS_UNPASSENDE_ARTEN, ANLASS_UNPASSENDE_STILE } from "@/lib/stile";
+import { ANLASS_STILE, ANLASS_UNPASSENDE_STILE } from "@/lib/stile";
+import { ANLASS_DRINNEN, DENIM_ARTEN, NEUTRALE_FARBEN, STIL_SCHUHE, artErlaubt, farbregelFuer } from "@/lib/outfit/stilregeln";
 import { ANLAESSE, KEIN_STIL, STILE, type Anlass, type Stil } from "@/lib/texte/de";
 
 export type OutfitKontext = {
@@ -29,10 +30,24 @@ export const SLOT_FUER_KATEGORIE: Record<Kategorie, Slot> = {
   accessoires: "accessoire",
 };
 
-const NEUTRAL = new Set(["schwarz", "weiss", "creme", "beige", "grau", "dunkelblau", "braun", "hellblau"]);
+/** Findet der Anlass drinnen statt (Party)? Dann ist das Wetter egal. */
+export function drinnen(k: Pick<OutfitKontext, "anlass">) {
+  return ANLASS_DRINNEN.includes(k.anlass as Anlass);
+}
 
-export function brauchtJacke(k: Pick<OutfitKontext, "temperatur" | "regen">) {
+export function brauchtJacke(k: Pick<OutfitKontext, "temperatur" | "regen"> & Partial<Pick<OutfitKontext, "anlass">>) {
+  if (k.anlass && drinnen({ anlass: k.anlass })) return false;
   return k.temperatur < 15 || k.regen;
+}
+
+/** Art eines Teils (aus der Art-Angabe oder notfalls aus dem Namen). */
+function artVon(t: Pick<Kleidungsstueck, "subcategory" | "name">) {
+  return findeArt(t.subcategory) ?? artImNamen(t.name);
+}
+
+/** Harte Anlass-Regel für die Art des Teils (z. B. Sport: nur Sneaker/Sportschuhe). Wird nie gelockert. */
+export function artPasstZumAnlass(t: Pick<Kleidungsstueck, "subcategory" | "name" | "category">, anlass: string) {
+  return artErlaubt(artVon(t), t.category, anlass);
 }
 
 /** Welche Wärmegrade (1–5) passen zur Temperatur? */
@@ -46,6 +61,7 @@ export function waermeBereich(temperatur: number): [number, number] {
 
 function passtZumWetter(t: Kleidungsstueck, k: OutfitKontext) {
   if (t.category === "taschen" || t.category === "accessoires") return true;
+  if (drinnen(k)) return true; // Party: drinnen, Wetter egal
   const [min, max] = waermeBereich(k.temperatur);
   // Jacken dürfen wärmer sein, Oberteile werden notfalls geschichtet
   const obergrenze = t.category === "jacken_maentel" ? 5 : max;
@@ -56,8 +72,7 @@ function passtZumAnlass(t: Kleidungsstueck, anlass: string) {
   if (t.occasions.length > 0 && !t.occasions.includes(anlass)) return false;
   const a = anlass as Anlass;
   // Art passt nicht zum Anlass (z. B. Pumps zum Sport)
-  const art = findeArt(t.subcategory) ?? artImNamen(t.name);
-  if (art && ANLASS_UNPASSENDE_ARTEN[a]?.includes(art)) return false;
+  if (!artPasstZumAnlass(t, anlass)) return false;
   // Teil hat NUR Stile, die nicht zum Anlass passen (z. B. nur "elegant" beim Sport)
   const schlecht = ANLASS_UNPASSENDE_STILE[a];
   if (schlecht && t.styles.length > 0 && t.styles.every((s) => schlecht.includes(s as Stil))) return false;
@@ -101,8 +116,10 @@ export function vorfiltern(
   k: OutfitKontext,
   profil?: Pick<Profil, "disliked_colors"> | null,
 ): Kleidungsstueck[] {
-  const ohneNoGo = teile.filter((t) => !istNoGo(t, profil));
-  const basis = ohneNoGo.length ? ohneNoGo : teile;
+  // Harte Anlass-Regeln (Art des Teils) gelten immer, auch beim Lockern
+  const erlaubt = teile.filter((t) => artPasstZumAnlass(t, k.anlass));
+  const ohneNoGo = erlaubt.filter((t) => !istNoGo(t, profil));
+  const basis = ohneNoGo.length ? ohneNoGo : erlaubt;
   const streng = basis.filter((t) => passtZumWetter(t, k) && passtZumAnlass(t, k.anlass));
   const gelockert = (kats: Kategorie[]) => {
     const inKat = basis.filter((t) => kats.includes(t.category));
@@ -121,6 +138,23 @@ export function vorfiltern(
   return ergebnis;
 }
 
+/**
+ * Was fehlt im Schrank für diesen Anlass? (z. B. "passende Schuhe" beim Sport)
+ * Gibt null zurück, wenn ein vollständiges Outfit möglich ist.
+ */
+export function wasFehlt(teile: Kleidungsstueck[], k: OutfitKontext, profil?: Pick<Profil, "disliked_colors"> | null): string | null {
+  const pool = vorfiltern(teile, k, profil);
+  const hat = (kat: Kategorie) => pool.some((t) => t.category === kat);
+  const fehlt: string[] = [];
+  if (!((hat("oberteile") && (hat("hosen") || hat("roecke"))) || hat("kleider"))) {
+    if (!hat("kleider") && !hat("oberteile")) fehlt.push("Oberteile");
+    if (!hat("kleider") && !hat("hosen") && !hat("roecke")) fehlt.push("Hosen oder Röcke");
+    if (!fehlt.length) fehlt.push("Kleidung");
+  }
+  if (!hat("schuhe")) fehlt.push("Schuhe");
+  return fehlt.length ? fehlt.join(" und ") : null;
+}
+
 export function punkte(t: Kleidungsstueck, k: OutfitKontext, profil?: Pick<Profil, "favorite_colors" | "preferred_styles"> | null) {
   let p = 0;
   const ohneStil = k.stil === KEIN_STIL;
@@ -137,7 +171,17 @@ export function punkte(t: Kleidungsstueck, k: OutfitKontext, profil?: Pick<Profi
     if (tage <= 1) p -= 1.5;
     else if (tage >= 14) p += 0.5;
   }
-  if (k.regen && t.rain_ok) p += 1;
+  if (k.regen && t.rain_ok && !drinnen(k)) p += 1;
+  // Farben, die zum Stil (oder ohne Stil: zum Anlass) passen
+  const palette = farbregelFuer(k.stil, k.anlass).palette;
+  if (t.colors[0] && palette.includes(t.colors[0])) p += 1;
+  // Schuhe, die zum Stil passen (innerhalb der vom Anlass erlaubten)
+  if (t.category === "schuhe" && !ohneStil) {
+    const art = artVon(t);
+    const s = STIL_SCHUHE[k.stil as Stil];
+    if (art && s?.gut.includes(art)) p += 2;
+    if (art && s?.schlecht.includes(art)) p -= 3;
+  }
   return p;
 }
 
@@ -180,14 +224,44 @@ export function stilStimmig(teile: Pick<Kleidungsstueck, "styles">[]) {
   return mitStil.every((t, i) => mitStil.some((u, j) => i !== j && u.styles.some((s) => t.styles.includes(s))));
 }
 
-/** Passen die Farben zusammen? Höchstens zwei auffällige Farben pro Outfit. */
+/** Passen die Farben grob zusammen? Höchstens zwei auffällige Farben pro Outfit. */
 export function farbenHarmonisch(teile: Pick<Kleidungsstueck, "colors">[]) {
   const auffaellig = new Set<string>();
   for (const t of teile) {
     const c = t.colors[0];
-    if (c && !NEUTRAL.has(c)) auffaellig.add(c);
+    if (c && !NEUTRALE_FARBEN.has(c) && c !== "hellblau") auffaellig.add(c);
   }
   return auffaellig.size <= 2;
+}
+
+type FarbTeil = Pick<Kleidungsstueck, "colors" | "pattern" | "subcategory" | "name" | "category">;
+
+/** Farben und Muster eines Outfits zählen (Tasche und Accessoires zählen nicht). Denim zählt als neutral. */
+export function farbZaehlung(teile: FarbTeil[]) {
+  const farben = new Set<string>();
+  const akzente = new Set<string>();
+  let muster = 0;
+  for (const t of teile) {
+    if (t.category === "taschen" || t.category === "accessoires") continue;
+    if (t.pattern && t.pattern !== "uni") muster++;
+    const art = artVon(t);
+    if (art && DENIM_ARTEN.has(art)) continue;
+    const c = t.colors[0];
+    if (!c) continue;
+    farben.add(c);
+    if (!NEUTRALE_FARBEN.has(c)) akzente.add(c);
+  }
+  return { farben: farben.size, akzente: akzente.size, muster };
+}
+
+/**
+ * Halten Farben und Muster die Regel ein? Mit Stil gilt die Farbregel des Stils, ohne Stil die des Anlasses.
+ * `toleranz` erlaubt so viele Überschreitungen je Wert (für die Prüfung von KI-Outfits: nur klare Verstöße).
+ */
+export function farbregelOk(teile: FarbTeil[], k: Pick<OutfitKontext, "stil" | "anlass">, toleranz = 0) {
+  const r = farbregelFuer(k.stil, k.anlass);
+  const z = farbZaehlung(teile);
+  return z.akzente <= r.akzente + toleranz && z.farben <= r.farben + toleranz && z.muster <= r.muster + toleranz;
 }
 
 /**
@@ -217,9 +291,11 @@ export function pruefeOutfit(
     // Kleid + Oberteil/Unterteil gleichzeitig ist meist nicht gemeint
     for (let i = teile.length - 1; i >= 0; i--) if (teile[i].slot === "unterteil") teile.splice(i, 1);
   }
+  // Drinnen (Party): keine Jacke im Outfit, auch wenn die KI eine vorschlägt
+  if (drinnen(k)) for (let i = teile.length - 1; i >= 0; i--) if (teile[i].slot === "jacke") teile.splice(i, 1);
   if (brauchtJacke(k) && !belegteSlots.has("jacke")) {
     const jacken = alleTeile
-      .filter((t) => t.category === "jacken_maentel")
+      .filter((t) => t.category === "jacken_maentel" && artPasstZumAnlass(t, k.anlass))
       .sort((a, b) => (k.regen ? Number(b.rain_ok) - Number(a.rain_ok) : 0) || b.warmth - a.warmth);
     if (jacken[0]) teile.push({ item_id: jacken[0].id, slot: "jacke" });
   }
@@ -255,19 +331,22 @@ export function regelVorschlaege(
   const anlassStile: string[] = ANLASS_STILE[k.anlass as Anlass] ?? [];
   const passtStil = (t: Kleidungsstueck) =>
     t.styles.length === 0 || (k.stil === KEIN_STIL ? t.styles.some((s) => anlassStile.includes(s)) : t.styles.includes(k.stil));
-  const sortiert = (kats: Kategorie[]) => {
+  const sortiert = (kats: Kategorie[], nurPassend = false) => {
     const alle = pool
       .filter((t) => kats.includes(t.category))
       .map((t) => ({ t, p: punkte(t, k, profil) + rnd() * 2.5 }))
       .sort((a, b) => b.p - a.p)
       .map((x) => x.t);
     const passend = alle.filter(passtStil);
-    return passend.length ? passend : alle;
+    return passend.length || nurPassend ? passend : alle;
   };
 
   const oberteile = sortiert(["oberteile"]);
   const unterteile = sortiert(["hosen", "roecke"]);
-  const kleider = sortiert(["kleider"]);
+  // Kleider nur, wenn sie zum Stil/Anlass passen, sofern es passende Oberteile und Unterteile gibt
+  // (sonst landet z. B. ein Blumenkleid in einem Business-Outfit)
+  const koerperPassend = oberteile.some(passtStil) && unterteile.some(passtStil);
+  const kleider = sortiert(["kleider"], koerperPassend);
   const schuhe = sortiert(["schuhe"]);
   const taschen = sortiert(["taschen"]);
 
@@ -294,14 +373,14 @@ export function regelVorschlaege(
     if (!schuh || koerper.length === 0) break;
     const auswahl = [...koerper, schuh];
     if (taschen.length && rnd() < 0.5) auswahl.push(taschen[Math.floor(rnd() * taschen.length)]);
-    if ((!farbenHarmonisch(auswahl) || !stilStimmig([...koerper, schuh])) && versuch < maxVersuche * 0.75) {
+    if ((!farbregelOk(auswahl, k) || !stilStimmig([...koerper, schuh])) && versuch < maxVersuche * 0.75) {
       koerper.forEach((t) => genutzt.add(t.id));
       continue;
     }
     const nr = kandidaten.length;
     const roh: OutfitVorschlag = {
       name: stilName ? `${["Look", "Variante", "Idee"][nr % 3]}: ${stilName} für ${anlassName}` : `${["Look", "Variante", "Idee"][nr % 3]} für ${anlassName}`,
-      reasoning: `Zusammengestellt nach festen Regeln: passt zu ${k.temperatur} °C${k.regen ? " und Regen" : ""}${stilName ? ` und zum Stil ${stilName}` : ` und zum Anlass ${anlassName}`}.`,
+      reasoning: `Zusammengestellt nach festen Regeln: passt ${drinnen(k) ? "für drinnen" : `zu ${k.temperatur} °C${k.regen ? " und Regen" : ""}`}${stilName ? ` und zum Stil ${stilName}` : ` und zum Anlass ${anlassName}`}.`,
       teile: auswahl.map((t) => ({ item_id: t.id, slot: SLOT_FUER_KATEGORIE[t.category] })),
     };
     const geprueft = pruefeOutfit(pflicht ? mitPflichtteil(roh, pflicht) : roh, teile, k);
@@ -340,7 +419,7 @@ export function alternativen(
     .filter((x): x is Kleidungsstueck => !!x);
   return vorfiltern(alleTeile, k, profil)
     .filter((t) => SLOT_FUER_KATEGORIE[t.category] === slot && !imOutfit.has(t.id))
-    .map((t) => ({ t, p: punkte(t, k, profil) + (farbenHarmonisch([...rest, t]) ? 2 : 0) }))
+    .map((t) => ({ t, p: punkte(t, k, profil) + (farbregelOk([...rest, t], k) ? 2 : 0) }))
     .sort((a, b) => b.p - a.p)
     .map((x) => x.t);
 }

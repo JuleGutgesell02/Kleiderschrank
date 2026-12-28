@@ -84,9 +84,9 @@ describe("Anlass und Stil", () => {
     expect(r.length).toBeGreaterThan(0);
     for (const v of r) expect(v.teile.map((t) => t.item_id).sort()).toEqual(["le", "sn", "ts"]);
   });
-  it("gibt es keine Sportschuhe, bleiben andere Schuhe erlaubt (Outfit bleibt möglich)", () => {
+  it("gibt es keine Sportschuhe, kommen trotzdem keine Pumps (Anlass-Regel wird nie gelockert)", () => {
     const ohneSneaker = sportSchrank().filter((t) => t.id !== "sn");
-    expect(vorfiltern(ohneSneaker, sport).some((t) => t.id === "pm")).toBe(true);
+    expect(vorfiltern(ohneSneaker, sport).some((t) => t.id === "pm")).toBe(false);
   });
   it("Leggings und Pumps passen vom Stil her nicht zusammen", () => {
     const t = sportSchrank();
