@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import { teil } from "./hilfen";
+import { brauchtJacke, farbregelOk, farbZaehlung, pruefeOutfit, punkte, regelVorschlaege, vorfiltern, wasFehlt, type OutfitKontext } from "@/lib/outfit/regeln";
+import { artErlaubt, regelTextFuerKi } from "@/lib/outfit/stilregeln";
+import { promptOutfit } from "@/lib/ai/prompts";
+import { artLabel } from "@/lib/arten";
+import { KEIN_STIL } from "@/lib/texte/de";
+
+const k = (anlass: string, stil: string = KEIN_STIL, temperatur = 18, regen = false): OutfitKontext => ({ anlass, stil, temperatur, regen });
+
+describe("Anlass bestimmt die Kleidungsstücke", () => {
+  it("Sport: nur Sneaker und Sportschuhe, keine Boots oder Stiefel", () => {
+    expect(artErlaubt("sneaker", "schuhe", "sport")).toBe(true);
+    expect(artErlaubt("sportschuhe", "schuhe", "sport")).toBe(true);
+    expect(artErlaubt("boots", "schuhe", "sport")).toBe(false);
+    expect(artErlaubt("stiefel", "schuhe", "sport")).toBe(false);
+    expect(artErlaubt("jeans", "hosen", "sport")).toBe(false);
+  });
+  it("Party und Festlich: keine Sneaker", () => {
+    expect(artErlaubt("sneaker", "schuhe", "party")).toBe(false);
+    expect(artErlaubt("pumps", "schuhe", "party")).toBe(true);
+    expect(artErlaubt("sneaker", "schuhe", "festlich")).toBe(false);
+    expect(artErlaubt("jeans", "hosen", "festlich")).toBe(false);
+  });
+  it("Uni: kein Top, keine Shorts", () => {
+    expect(artErlaubt("top", "oberteile", "uni")).toBe(false);
+    expect(artErlaubt("shorts", "hosen", "uni")).toBe(false);
+    expect(artErlaubt("jeans", "hosen", "uni")).toBe(true);
+  });
+  it("Teile ohne bekannte Art bleiben erlaubt", () => {
+    expect(artErlaubt(null, "schuhe", "sport")).toBe(true);
+    expect(artErlaubt("schuhe", "schuhe", "party")).toBe(true);
+  });
+  it("die Anlass-Regel gilt auch mit Stil (Uni + Y2K: kein Top)", () => {
+    const schrank = [
+      teil({ id: "top", category: "oberteile", subcategory: "top", styles: ["y2k"], colors: ["pink"] }),
+      teil({ id: "ts", category: "oberteile", subcategory: "t-shirt", styles: ["y2k"], colors: ["pink"] }),
+      teil({ id: "je", category: "hosen", subcategory: "jeans", styles: ["y2k"], colors: ["hellblau"] }),
+      teil({ id: "sn", category: "schuhe", subcategory: "sneaker", styles: ["y2k"], colors: ["weiss"] }),
+    ];
+    const pool = vorfiltern(schrank, k("uni", "y2k"));
+    expect(pool.map((t) => t.id)).not.toContain("top");
+    const v = regelVorschlaege(schrank, k("uni", "y2k"), null, 3, 1);
+    expect(v.flatMap((o) => o.teile.map((t) => t.item_id))).not.toContain("top");
+  });
+  it("fehlen passende Schuhe, sagt die App, was fehlt", () => {
+    const schrank = [
+      teil({ category: "oberteile", subcategory: "t-shirt", styles: ["sportlich"] }),
+      teil({ category: "hosen", subcategory: "leggings", styles: ["sportlich"] }),
+      teil({ category: "schuhe", subcategory: "boots" }),
+    ];
+    expect(wasFehlt(schrank, k("sport"))).toBe("Schuhe");
+    expect(regelVorschlaege(schrank, k("sport"), null, 3, 1)).toEqual([]);
+  });
+});
+
+describe("Stil bestimmt Farben und Muster", () => {
+  const rot = teil({ category: "oberteile", colors: ["rot"] });
+  const pink = teil({ category: "oberteile", colors: ["pink"] });
+  const jeans = teil({ category: "hosen", subcategory: "jeans", colors: ["blau"] });
+  const gruen = teil({ category: "hosen", colors: ["gruen"] });
+  const schwarz = teil({ category: "schuhe", colors: ["schwarz"] });
+
+  it("Denim zählt als neutral", () => {
+    expect(farbZaehlung([rot, jeans, schwarz])).toEqual({ farben: 2, akzente: 1, muster: 0 });
+  });
+  it("ohne Stil: ein Akzent erlaubt, zwei nicht (außer Party)", () => {
+    expect(farbregelOk([rot, jeans, schwarz], k("uni"))).toBe(true);
+    expect(farbregelOk([rot, gruen, schwarz], k("uni"))).toBe(false);
+    expect(farbregelOk([rot, gruen, schwarz], k("party"))).toBe(true);
+  });
+  it("Stil überschreibt den Anlass: Uni + Y2K darf zwei Akzente", () => {
+    expect(farbregelOk([pink, gruen, schwarz], k("uni", "y2k"))).toBe(true);
+  });
+  it("Minimalistisch: keine kräftigen Farben, keine Muster", () => {
+    expect(farbregelOk([rot, jeans, schwarz], k("alltag", "minimalistisch"))).toBe(false);
+    const streifen = teil({ category: "oberteile", colors: ["weiss"], pattern: "gestreift" });
+    expect(farbregelOk([streifen, jeans, schwarz], k("alltag", "minimalistisch"))).toBe(false);
+    expect(farbregelOk([streifen, jeans, schwarz], k("alltag", "casual"))).toBe(true);
+  });
+  it("Boho erlaubt zwei Muster, Business nicht", () => {
+    const a = teil({ category: "oberteile", colors: ["senf"], pattern: "gemustert" });
+    const b = teil({ category: "roecke", colors: ["braun"], pattern: "geblumt" });
+    expect(farbregelOk([a, b, schwarz], k("freizeit", "boho"))).toBe(true);
+    expect(farbregelOk([a, b, schwarz], k("arbeit", "business"))).toBe(false);
+  });
+  it("Schuhe passend zum Stil werden bevorzugt", () => {
+    const pumps = teil({ category: "schuhe", subcategory: "pumps", colors: ["schwarz"], styles: [] });
+    const plateau = teil({ category: "schuhe", subcategory: "plateauschuhe", colors: ["schwarz"], styles: [] });
+    expect(punkte(pumps, k("party", "elegant"))).toBeGreaterThan(punkte(plateau, k("party", "elegant")));
+    expect(punkte(plateau, k("party", "grunge"))).toBeGreaterThan(punkte(pumps, k("party", "grunge")));
+  });
+});
+
+describe("Party findet drinnen statt", () => {
+  it("keine Pflicht-Jacke, auch bei Kälte und Regen", () => {
+    expect(brauchtJacke(k("party", KEIN_STIL, 2, true))).toBe(false);
+    expect(brauchtJacke(k("ausgehen", KEIN_STIL, 2, true))).toBe(true);
+    const teile = [
+      teil({ id: "o", category: "oberteile" }),
+      teil({ id: "h", category: "hosen" }),
+      teil({ id: "s", category: "schuhe", subcategory: "pumps" }),
+      teil({ id: "j", category: "jacken_maentel", warmth: 5 }),
+    ];
+    const o = pruefeOutfit(
+      { name: "x", reasoning: "", teile: [{ item_id: "o", slot: "oberteil" }, { item_id: "h", slot: "unterteil" }, { item_id: "s", slot: "schuhe" }] },
+      teile,
+      k("party", KEIN_STIL, 2, true),
+    );
+    expect(o?.teile.some((t) => t.slot === "jacke")).toBe(false);
+  });
+  it("ein leichtes Top ist bei Party auch im Winter erlaubt", () => {
+    const top = teil({ id: "tp", category: "oberteile", subcategory: "top", warmth: 1 });
+    const pulli = teil({ id: "pu", category: "oberteile", subcategory: "pullover", warmth: 4 });
+    expect(vorfiltern([top, pulli], k("party", KEIN_STIL, -2)).map((t) => t.id)).toContain("tp");
+    expect(vorfiltern([top, pulli], k("ausgehen", KEIN_STIL, -2)).map((t) => t.id)).not.toContain("tp");
+  });
+});
+
+describe("KI-Anweisung", () => {
+  it("enthält Rangfolge, verbotene Teile, Schuhe und Farbregel des Stils", () => {
+    const text = regelTextFuerKi("uni", "y2k", artLabel);
+    expect(text).toContain("Der Anlass bestimmt");
+    expect(text).toContain("Top");
+    expect(text).toContain("Pink");
+    const p = promptOutfit({ teileListe: "t1 | x", anlass: "party", stil: "elegant", wetter: "egal", profil: "" });
+    expect(p).toContain("NUR diese Schuhe");
+    expect(p).toContain("drinnen");
+  });
+});
