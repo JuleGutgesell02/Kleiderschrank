@@ -86,12 +86,12 @@ async function messen<T>(anbieter: KiAnbieter, f: () => Promise<{ wert: T; ein: 
 // ---------------------------------------------------------------------------
 
 const DEMO_TEILE: (TeilMerkmale & { confidence: number })[] = [
-  { name: "Helle Straight-Jeans", category: "hosen", subcategory: "jeans", colors: ["hellblau"], pattern: "uni", material: "denim", styles: ["casual", "streetwear"], occasions: [], seasons: ["fruehling", "sommer", "herbst"], warmth: 3, rain_ok: false, confidence: 0.92 },
-  { name: "Weißes Basic-Shirt", category: "oberteile", subcategory: "t-shirt", colors: ["weiss"], pattern: "uni", material: "baumwolle", styles: ["casual", "minimalistisch"], occasions: [], seasons: ["fruehling", "sommer"], warmth: 2, rain_ok: false, confidence: 0.95 },
-  { name: "Weiße Sneaker", category: "schuhe", subcategory: "sneaker", colors: ["weiss"], pattern: "uni", material: "leder", styles: ["casual", "streetwear"], occasions: [], seasons: ["fruehling", "sommer", "herbst"], warmth: 2, rain_ok: false, confidence: 0.9 },
-  { name: "Gestreifter Pullover", category: "oberteile", subcategory: "pullover", colors: ["dunkelblau", "creme"], pattern: "gestreift", material: "baumwolle", styles: ["klassisch", "casual"], occasions: [], seasons: ["herbst", "winter"], warmth: 4, rain_ok: false, confidence: 0.88 },
-  { name: "Schwarzer Midirock", category: "roecke", subcategory: "midirock", colors: ["schwarz"], pattern: "uni", material: "viskose", styles: ["elegant", "minimalistisch"], occasions: [], seasons: ["fruehling", "sommer", "herbst"], warmth: 2, rain_ok: false, confidence: 0.86 },
-  { name: "Beiger Trenchcoat", category: "jacken_maentel", subcategory: "trenchcoat", colors: ["beige"], pattern: "uni", material: "baumwolle", styles: ["klassisch", "elegant"], occasions: [], seasons: ["fruehling", "herbst"], warmth: 3, rain_ok: true, confidence: 0.9 },
+  { name: "Helle Straight-Jeans", description: "Helle Straight-Jeans mit hoher Taille und geradem Bein", category: "hosen", subcategory: "jeans", colors: ["hellblau"], pattern: "uni", material: "denim", styles: ["casual", "streetwear"], occasions: [], seasons: ["fruehling", "sommer", "herbst"], warmth: 3, rain_ok: false, confidence: 0.92 },
+  { name: "Weißes Basic-Shirt", description: "Schlichtes weißes T-Shirt mit Rundhalsausschnitt", category: "oberteile", subcategory: "t-shirt", colors: ["weiss"], pattern: "uni", material: "baumwolle", styles: ["casual", "minimalistisch"], occasions: [], seasons: ["fruehling", "sommer"], warmth: 2, rain_ok: false, confidence: 0.95 },
+  { name: "Weiße Sneaker", description: "Weiße Leder-Sneaker mit flacher Sohle", category: "schuhe", subcategory: "sneaker", colors: ["weiss"], pattern: "uni", material: "leder", styles: ["casual", "streetwear"], occasions: [], seasons: ["fruehling", "sommer", "herbst"], warmth: 2, rain_ok: false, confidence: 0.9 },
+  { name: "Gestreifter Pullover", description: "Dunkelblau-creme gestreifter Pullover aus Baumwolle", category: "oberteile", subcategory: "pullover", colors: ["dunkelblau", "creme"], pattern: "gestreift", material: "baumwolle", styles: ["klassisch", "casual"], occasions: [], seasons: ["herbst", "winter"], warmth: 4, rain_ok: false, confidence: 0.88 },
+  { name: "Schwarzer Midirock", description: "Schwarzer fließender Midirock aus Viskose", category: "roecke", subcategory: "midirock", colors: ["schwarz"], pattern: "uni", material: "viskose", styles: ["elegant", "minimalistisch"], occasions: [], seasons: ["fruehling", "sommer", "herbst"], warmth: 2, rain_ok: false, confidence: 0.86 },
+  { name: "Beiger Trenchcoat", description: "Beiger Trenchcoat mit Gürtel und Knopfleiste", category: "jacken_maentel", subcategory: "trenchcoat", colors: ["beige"], pattern: "uni", material: "baumwolle", styles: ["klassisch", "elegant"], occasions: [], seasons: ["fruehling", "herbst"], warmth: 3, rain_ok: true, confidence: 0.9 },
 ];
 
 export async function analysiereKleidungsstueck(foto: { base64: string; mime: string }, optionen?: { nurDemo?: boolean }) {
@@ -153,7 +153,8 @@ export async function schlageOutfitsVor(
     kuerzelZuId.set(kuerzel, t.id);
     const schnitt = [t.fit ? PASSFORMEN[t.fit] : "", t.length ? LAENGEN[t.length] : ""].filter(Boolean).join("/") || "-";
     const getragen = t.last_worn_on ? `vor ${Math.max(0, tageZwischen(t.last_worn_on, heute))} T` : "nie";
-    return [kuerzel, KATEGORIEN[t.category], artLabel(t.subcategory) || "-", t.name, t.colors.join("/"), t.pattern, schnitt, t.styles.join("/") || "-", t.warmth, t.rain_ok ? "ja" : "nein", getragen].join(" | ");
+    const beschreibung = (t.description ?? "").replace(/[|\n\r]+/g, " ").trim().slice(0, 160) || "-";
+    return [kuerzel, KATEGORIEN[t.category], artLabel(t.subcategory) || "-", t.name, beschreibung, t.colors.join("/"), t.pattern, schnitt, t.styles.join("/") || "-", t.warmth, t.rain_ok ? "ja" : "nein", getragen].join(" | ");
   });
 
   // Frühere Kombinationen (neueste zuerst), nur der Kern und nur mit Teilen aus der Liste.

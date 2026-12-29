@@ -22,6 +22,7 @@ const LEER: TeilMerkmale = {
   colors: [],
   pattern: "uni",
   material: "",
+  description: "",
   styles: [],
   occasions: [],
   seasons: [],

@@ -5,10 +5,23 @@
 // - Ersatz-Vorschläge, wenn die KI nicht verfügbar ist oder das Limit erreicht ist
 
 import type { Kategorie, Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, Slot } from "@/lib/typen";
-import { artImNamen, findeArt } from "@/lib/arten";
+import { ALLGEMEINE_ART, artImNamen, findeArt } from "@/lib/arten";
+
+const ALLGEMEINE_ARTEN = new Set(Object.values(ALLGEMEINE_ART));
 import { heuteIso, tageZwischen } from "@/lib/datum";
 import { ANLASS_STILE, ANLASS_UNPASSENDE_STILE } from "@/lib/stile";
-import { ANLASS_DRINNEN, DENIM_ARTEN, NEUTRALE_FARBEN, STIL_SCHUHE, artErlaubt, farbregelFuer } from "@/lib/outfit/stilregeln";
+import {
+  ANLASS_BEVORZUGT,
+  ANLASS_DRINNEN,
+  ANLASS_WOERTER_BEVORZUGT,
+  DENIM_ARTEN,
+  NEUTRALE_FARBEN,
+  STIL_SCHUHE,
+  artErlaubt,
+  farbregelFuer,
+  teilText,
+  wortVerboten,
+} from "@/lib/outfit/stilregeln";
 import { ANLAESSE, KEIN_STIL, STILE, type Anlass, type Stil } from "@/lib/texte/de";
 
 export type OutfitKontext = {
@@ -41,13 +54,20 @@ export function brauchtJacke(k: Pick<OutfitKontext, "temperatur" | "regen"> & Pa
 }
 
 /** Art eines Teils (aus der Art-Angabe oder notfalls aus dem Namen). */
-function artVon(t: Pick<Kleidungsstueck, "subcategory" | "name">) {
-  return findeArt(t.subcategory) ?? artImNamen(t.name);
+function artVon(t: Pick<Kleidungsstueck, "subcategory" | "name"> & { description?: string | null }) {
+  const art = findeArt(t.subcategory);
+  // Allgemeine Art ("Hose", "Oberteil"): lieber im Namen und in der Beschreibung nachsehen
+  // (z. B. "Sporthose" → Jogginghose)
+  if (!art || ALLGEMEINE_ARTEN.has(art)) return artImNamen(t.name) ?? artImNamen(t.description ?? "") ?? art;
+  return art;
 }
 
 /** Harte Anlass-Regel für die Art des Teils (z. B. Sport: nur Sneaker/Sportschuhe). Wird nie gelockert. */
-export function artPasstZumAnlass(t: Pick<Kleidungsstueck, "subcategory" | "name" | "category">, anlass: string) {
-  return artErlaubt(artVon(t), t.category, anlass);
+export function artPasstZumAnlass(
+  t: Pick<Kleidungsstueck, "subcategory" | "name" | "category"> & { material?: string; description?: string | null },
+  anlass: string,
+) {
+  return artErlaubt(artVon(t), t.category, anlass) && !wortVerboten(teilText(t), anlass);
 }
 
 /** Welche Wärmegrade (1–5) passen zur Temperatur? */
@@ -172,12 +192,16 @@ export function punkte(t: Kleidungsstueck, k: OutfitKontext, profil?: Pick<Profi
     else if (tage >= 14) p += 0.5;
   }
   if (k.regen && t.rain_ok && !drinnen(k)) p += 1;
+  // Arten und Materialien, die besonders gut zum Anlass passen (z. B. Glitzertop bei Party)
+  const art = artVon(t);
+  if (art && ANLASS_BEVORZUGT[k.anlass as Anlass]?.includes(art)) p += 1.5;
+  const text = teilText(t);
+  if (ANLASS_WOERTER_BEVORZUGT[k.anlass as Anlass]?.some((w) => text.includes(w))) p += 1;
   // Farben, die zum Stil (oder ohne Stil: zum Anlass) passen
   const palette = farbregelFuer(k.stil, k.anlass).palette;
   if (t.colors[0] && palette.includes(t.colors[0])) p += 1;
   // Schuhe, die zum Stil passen (innerhalb der vom Anlass erlaubten)
   if (t.category === "schuhe" && !ohneStil) {
-    const art = artVon(t);
     const s = STIL_SCHUHE[k.stil as Stil];
     if (art && s?.gut.includes(art)) p += 2;
     if (art && s?.schlecht.includes(art)) p -= 3;

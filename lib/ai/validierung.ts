@@ -91,6 +91,13 @@ export function bereinigeMerkmale(roh: unknown): BereinigteMerkmale {
   const passtName = nameRoh && (!art || !artName || ARTEN[artName].kategorie === ARTEN[art].kategorie);
   const name = passtName ? nameRoh : art ? nameAusArt(art, colors) : "Neues Teil";
 
+  // Kurzer Satz zum Teil; Steuerzeichen und überlange Texte raus
+  const description = String(r.beschreibung ?? r.description ?? "")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+
   const warmth = Math.min(5, Math.max(1, Math.round(Number(r.warmth) || 3)));
   const conf = Number(r.confidence);
   return {
@@ -103,6 +110,7 @@ export function bereinigeMerkmale(roh: unknown): BereinigteMerkmale {
     fit: category && MIT_PASSFORM.includes(category) && normal(r.fit) in PASSFORMEN ? (normal(r.fit) as Passform) : null,
     length: category && LAENGEN_JE_KATEGORIE[category] && normal(r.length) in LAENGEN ? (normal(r.length) as Laenge) : null,
     material: String(r.material ?? "").trim().toLowerCase().slice(0, 40),
+    description: description || null,
     styles: mehrfach(r.styles, STILE, 4),
     // Anlass wählt die Person selbst (Entscheidung im MVP-Plan)
     occasions: [],

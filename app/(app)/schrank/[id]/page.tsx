@@ -8,6 +8,7 @@ import { IconHerz, IconZurueck } from "@/components/Icons";
 import { Laden } from "@/components/Laden";
 import { Seite } from "@/components/Seite";
 import { pflichtfelderOk, TeilFormular } from "@/components/TeilFormular";
+import { blobZuBase64, verkleinereFoto } from "@/lib/bild";
 import { daten } from "@/lib/daten";
 import { artLabel } from "@/lib/arten";
 import { datumKurz } from "@/lib/datum";
@@ -23,6 +24,7 @@ export default function TeilDetails() {
   const [bearbeiten, setBearbeiten] = useState<TeilMerkmale | null>(null);
   const [loeschenFrage, setLoeschenFrage] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [erkennt, setErkennt] = useState(false);
 
   const zurueck = (
     <Link href="/schrank" className="-ml-2 mb-2 inline-flex p-2 text-taupe" aria-label="Zurück zum Schrank">
@@ -63,6 +65,33 @@ export default function TeilDetails() {
       router.replace("/schrank");
     } catch {
       setFehler(T.allgemein.fehler);
+    }
+  }
+
+  // Foto noch einmal an die KI schicken und nur die Beschreibung übernehmen (für ältere Teile)
+  async function beschreibungErkennen() {
+    if (!teil?.bild_url) return;
+    setErkennt(true);
+    setFehler(null);
+    try {
+      const foto = await verkleinereFoto(await (await fetch(teil.bild_url)).blob());
+      const res = await fetch("/api/ki/analyse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bild: await blobZuBase64(foto), mime: "image/jpeg" }),
+      });
+      const d = await res.json();
+      const neu = res.ok ? String(d.merkmale?.description ?? "").trim() : "";
+      if (!neu) {
+        setFehler(d.fehler === "tageslimit" || d.fehler === "monatslimit" ? T.teil.beschreibungLimit : T.teil.beschreibungFehler);
+        return;
+      }
+      await daten.teilAendern(teil.id, { description: neu });
+      setDaten({ ...teil, description: neu });
+    } catch {
+      setFehler(T.teil.beschreibungFehler);
+    } finally {
+      setErkennt(false);
     }
   }
 
@@ -124,6 +153,7 @@ export default function TeilDetails() {
               wert={teil.wear_count ? `${teil.wear_count}× · zuletzt ${datumKurz(teil.last_worn_on ?? "")}` : "noch nie"}
             />
             <Zeile label="Material" wert={teil.material || "–"} />
+            <Zeile label="Beschreibung" wert={teil.description || "–"} />
             <Zeile label="Jahreszeiten" wert={name(JAHRESZEITEN, teil.seasons)} />
             <Zeile label="Wärme" wert={WAERME[String(teil.warmth) as keyof typeof WAERME] ?? "–"} />
             {teil.barcode && <Zeile label="Etikett-Code" wert={teil.barcode} />}
@@ -131,6 +161,14 @@ export default function TeilDetails() {
 
           <div className="mt-6 flex flex-col gap-3">
             <Link href={`/outfit?mit=${teil.id}`} className="knopf">{T.teil.inOutfit}</Link>
+            {teil.bild_url && (
+              <div className="flex flex-col gap-1">
+                <button className="knopf-zweit" onClick={beschreibungErkennen} disabled={erkennt}>
+                  {erkennt ? T.teil.beschreibungLaeuft : teil.description ? T.teil.beschreibungNeu : T.teil.beschreibungErkennen}
+                </button>
+                <p className="text-center text-xs text-taupe">{T.teil.beschreibungHinweis}</p>
+              </div>
+            )}
             <button
               className="knopf-zweit"
               onClick={() => {

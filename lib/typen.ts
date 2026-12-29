@@ -41,6 +41,8 @@ export type TeilMerkmale = {
   fit?: Passform | null;
   /** Länge: kurz, mittel, lang (Bedeutung je Kategorie, siehe LAENGEN in texte/de.ts) */
   length?: Laenge | null;
+  /** Kurzer Satz zum Teil mit Details (z. B. "Schwarze Trainingshose mit gelben Seitenstreifen"). */
+  description?: string | null;
 };
 
 export type Kleidungsstueck = TeilMerkmale & {

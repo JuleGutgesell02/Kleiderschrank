@@ -19,34 +19,83 @@ import type { Anlass, Stil } from "@/lib/texte/de";
 
 const ALLE_ROECKE = ["minirock", "midirock", "maxirock", "faltenrock", "jeansrock", "rock"];
 const ALLE_KLEIDER = ["minikleid", "midikleid", "maxikleid", "hemdblusenkleid", "strickkleid", "jumpsuit", "kleid"];
-const SPORTKLEIDUNG = ["jogginghose", "leggings", "trainingsjacke"];
+const SPORTKLEIDUNG = ["jogginghose", "leggings", "trainingsjacke", "sportshirt", "sporttop"];
 
 /** Arten, die für einen Anlass NIE genommen werden (auch nicht, wenn sonst nichts da ist). */
 export const ANLASS_NIE: Record<Anlass, string[]> = {
   alltag: [],
-  uni: ["top", "shorts", "jogginghose", "pumps", "sportschuhe", "clutch"],
-  arbeit: [...SPORTKLEIDUNG, "shorts", "hoodie", "sportschuhe", "sandalen"],
-  freizeit: ["pumps"],
+  uni: ["top", "sporttop", "shorts", "jogginghose", "abendkleid", "lederhose", "pumps", "sportschuhe", "clutch"],
+  arbeit: [...SPORTKLEIDUNG, "shorts", "hoodie", "top", "abendkleid", "lederhose", "sportschuhe", "sandalen", "cap"],
+  freizeit: ["pumps", "abendkleid"],
   sport: [
     "bluse", "hemd", "poloshirt", "pullunder", "rollkragenpullover", "cardigan", "strickjacke",
-    "jeans", "stoffhose", "chino", "cargohose",
+    "jeans", "stoffhose", "chino", "cargohose", "lederhose",
     ...ALLE_ROECKE,
     ...ALLE_KLEIDER,
     "blazer", "mantel", "trenchcoat", "lederjacke", "jeansjacke", "weste",
     "clutch", "handtasche", "shopper",
   ],
-  ausgehen: [...SPORTKLEIDUNG, "sportschuhe"],
+  ausgehen: [...SPORTKLEIDUNG, "sportschuhe", "rucksack"],
   // Party: drinnen und ausgehtauglich, also nichts Dickes oder Gemütliches (Strick, Pullover)
   party: [
     ...SPORTKLEIDUNG, "hoodie", "sweatshirt", "pullover", "rollkragenpullover", "cardigan", "strickjacke", "strickkleid",
     "sportschuhe", "rucksack", "cap", "muetze",
   ],
-  date: [...SPORTKLEIDUNG, "hoodie", "sportschuhe"],
+  date: [...SPORTKLEIDUNG, "hoodie", "sweatshirt", "sportschuhe", "rucksack"],
   festlich: [
     ...SPORTKLEIDUNG, "shorts", "hoodie", "sweatshirt", "cargohose", "jeans", "jeansrock", "jeansjacke",
     "daunenjacke", "regenjacke", "rucksack", "cap", "muetze",
   ],
 };
+
+/**
+ * Wörter in Name oder Material, die ein Teil für einen Anlass ausschließen (z. B. "Fleece" bei Festlich).
+ * Ergänzt die Arten, falls ein Teil nur allgemein gespeichert ist ("Oberteil", "Hose").
+ */
+export const ANLASS_WOERTER_NIE: Partial<Record<Anlass, string[]>> = {
+  sport: ["glitzer", "pailletten", "paillette", "satin", "seide", "samt", "spitze", "strass", "lack", "leder", "tuell"],
+  arbeit: ["jogging", "trainings", "fleece", "frottee", "glitzer", "pailletten"],
+  uni: ["jogging", "pailletten", "abend"],
+  ausgehen: ["jogging", "trainings", "fleece", "frottee"],
+  party: ["jogging", "trainings", "fleece", "frottee", "sweat", "funktions", "outdoor", "strick", "grobstrick"],
+  date: ["jogging", "trainings", "fleece", "frottee", "funktions"],
+  festlich: ["jogging", "trainings", "sport", "fleece", "frottee", "sweat", "denim", "funktions", "outdoor", "cargo"],
+};
+
+/** Arten, die zu einem Anlass besonders gut passen (werden bevorzugt, sind aber keine Pflicht). */
+export const ANLASS_BEVORZUGT: Record<Anlass, string[]> = {
+  alltag: ["t-shirt", "langarmshirt", "pullover", "sweatshirt", "hoodie", "jeans", "chino", "midirock", "sneaker", "ballerinas", "boots", "jeansjacke", "shopper", "umhaengetasche"],
+  uni: ["t-shirt", "langarmshirt", "pullover", "sweatshirt", "hoodie", "hemd", "bluse", "cardigan", "jeans", "chino", "cargohose", "midirock", "sneaker", "boots", "loafer", "rucksack", "shopper"],
+  arbeit: ["bluse", "hemd", "poloshirt", "pullover", "rollkragenpullover", "cardigan", "pullunder", "stoffhose", "chino", "midirock", "hemdblusenkleid", "midikleid", "blazer", "mantel", "trenchcoat", "loafer", "ballerinas", "pumps", "boots", "handtasche", "shopper"],
+  freizeit: ["t-shirt", "top", "hoodie", "sweatshirt", "pullover", "jeans", "shorts", "cargohose", "maxirock", "minikleid", "sneaker", "sandalen", "jeansjacke", "umhaengetasche"],
+  sport: ["sportshirt", "sporttop", "t-shirt", "top", "hoodie", "sweatshirt", "leggings", "jogginghose", "shorts", "trainingsjacke", "sportschuhe", "sneaker", "rucksack", "cap"],
+  ausgehen: ["bluse", "top", "langarmshirt", "hemd", "jeans", "stoffhose", "lederhose", "minirock", "midirock", "minikleid", "midikleid", "lederjacke", "blazer", "mantel", "boots", "stiefel", "pumps", "loafer", "umhaengetasche", "clutch"],
+  party: ["top", "bluse", "langarmshirt", "minirock", "lederhose", "jeans", "minikleid", "abendkleid", "jumpsuit", "lederjacke", "pumps", "stiefel", "boots", "plateauschuhe", "clutch", "schmuck"],
+  date: ["bluse", "top", "langarmshirt", "cardigan", "jeans", "stoffhose", "midirock", "minirock", "midikleid", "minikleid", "mantel", "lederjacke", "ballerinas", "pumps", "stiefel", "boots", "handtasche", "schmuck"],
+  festlich: ["bluse", "hemd", "abendkleid", "midikleid", "maxikleid", "jumpsuit", "stoffhose", "midirock", "maxirock", "blazer", "mantel", "trenchcoat", "pumps", "ballerinas", "loafer", "stiefel", "clutch", "handtasche", "schmuck"],
+};
+
+/** Wörter in Name oder Material, die zu einem Anlass besonders gut passen (z. B. Glitzer bei Party). */
+export const ANLASS_WOERTER_BEVORZUGT: Partial<Record<Anlass, string[]>> = {
+  party: ["glitzer", "pailletten", "paillette", "satin", "metallic", "silber", "gold", "samt", "lack", "leder", "strass", "spitze", "glanz", "tuell", "mesh"],
+  festlich: ["satin", "seide", "samt", "spitze", "chiffon", "tuell", "kaschmir", "plissee", "brokat"],
+  date: ["satin", "seide", "spitze", "samt", "ruesche", "blumen"],
+  ausgehen: ["leder", "satin", "samt", "seide"],
+  arbeit: ["wolle", "baumwolle", "leinen", "viskose", "kaschmir"],
+  sport: ["funktions", "mesh", "jersey", "elastan", "polyester"],
+};
+
+/** Name, Art und Material eines Teils als ein kleingeschriebener Text ohne Umlaute (für Wort-Regeln). */
+export function teilText(t: { name?: string; subcategory?: string; material?: string; description?: string | null }): string {
+  return `${t.name ?? ""} ${t.subcategory ?? ""} ${t.material ?? ""} ${t.description ?? ""}`
+    .toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
+}
+
+/** Enthält das Teil ein Wort, das für diesen Anlass nicht geht? */
+export function wortVerboten(text: string, anlass: string): boolean {
+  return (ANLASS_WOERTER_NIE[anlass as Anlass] ?? []).some((w) => text.includes(w));
+}
 
 /** Bei diesen Anlässen sind NUR diese Schuhe erlaubt. */
 export const ANLASS_SCHUHE_NUR: Partial<Record<Anlass, string[]>> = {
@@ -235,6 +284,8 @@ export function regelTextFuerKi(anlass: string, stil: string, labelFuerArt: (art
   const zeilen = [
     "Rangfolge: Der Anlass bestimmt, welche Kleidungsstücke erlaubt sind. Der Stil bestimmt Farben und Muster.",
     nie.length ? `Für diesen Anlass NIE verwenden: ${[...new Set(nie.map(labelFuerArt))].join(", ")}.` : "",
+    ANLASS_WOERTER_NIE[a]?.length ? `Auch nichts aus diesen Materialien oder mit diesen Wörtern im Namen: ${ANLASS_WOERTER_NIE[a]!.join(", ")}.` : "",
+    `Passt besonders gut zu diesem Anlass: ${[...new Set(ANLASS_BEVORZUGT[a].map(labelFuerArt))].join(", ")}${ANLASS_WOERTER_BEVORZUGT[a]?.length ? `; gern auch ${ANLASS_WOERTER_BEVORZUGT[a]!.join(", ")}` : ""}.`,
     schuhe ? `Für diesen Anlass NUR diese Schuhe: ${schuhe.map(labelFuerArt).join(", ")}.` : "",
     `Farben und Muster: ${regel.text}`,
     `Höchstens ${regel.farben} Farben pro Outfit, davon höchstens ${regel.akzente === 0 ? "keine" : regel.akzente} kräftige (Schwarz, Weiß, Creme, Beige, Grau, Navy, Braun, Camel und Denim zählen als neutral). Höchstens ${regel.muster === 0 ? "kein" : regel.muster} gemustertes Teil${regel.muster > 1 ? "e" : ""}; das gemusterte Teil ist der Blickfang, der Rest greift eine seiner Farben auf.`,

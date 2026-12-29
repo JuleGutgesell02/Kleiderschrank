@@ -181,3 +181,54 @@ describe("Nachbesserung nach Test im Team", () => {
     expect(o?.teile.find((t) => t.slot === "jacke")?.item_id).toBe("m");
   });
 });
+
+describe("Sporthose", () => {
+  it("eine als „Sporthose“ gespeicherte Hose zählt als Jogginghose, auch mit allgemeiner Art", () => {
+    const h = teil({ id: "sp", category: "hosen", subcategory: "hose", name: "Sporthose" });
+    expect(vorfiltern([h, teil({ category: "hosen", subcategory: "jeans" })], k("party")).map((t) => t.id)).not.toContain("sp");
+    const h2 = teil({ id: "sp2", category: "hosen", subcategory: "Sporthose", name: "Schwarze Hose" });
+    expect(vorfiltern([h2, teil({ category: "hosen", subcategory: "jeans" })], k("party")).map((t) => t.id)).not.toContain("sp2");
+  });
+});
+
+describe("Ausführlichere Listen und andere Schreibweisen", () => {
+  it("versteht viele Schreibweisen", async () => {
+    const { findeArt, artImNamen } = await import("@/lib/arten");
+    for (const w of ["Sporthose", "Trainingshose", "Track Pants", "Joggers", "Jogpants", "sweat-pants"]) expect(findeArt(w)).toBe("jogginghose");
+    expect(findeArt("Glitzertop")).toBe("top");
+    expect(findeArt("Pailletten-Top")).toBe("top");
+    expect(findeArt("Cocktailkleid")).toBe("abendkleid");
+    expect(findeArt("Chelsea Boots")).toBe("boots");
+    expect(artImNamen("Silbernes Glitzertop")).toBe("top");
+    expect(artImNamen("Weißes Kurzarm Hemd")).toBe("hemd");
+  });
+  it("Festlich: keine Jogging- oder Sporthose, egal wie sie heißt", () => {
+    const hosen = [
+      teil({ id: "a", category: "hosen", subcategory: "trainingshose" }),
+      teil({ id: "b", category: "hosen", subcategory: "hose", name: "Graue Joggers" }),
+      teil({ id: "c", category: "hosen", subcategory: "hose", name: "Schwarze Hose", description: "Schwarze Trainingshose mit gelben Seitenstreifen" }),
+      teil({ id: "d", category: "hosen", subcategory: "hose", name: "Hose", material: "fleece" }),
+      teil({ id: "ok", category: "hosen", subcategory: "stoffhose", material: "baumwolle" }),
+    ];
+    expect(vorfiltern(hosen, k("festlich")).map((t) => t.id)).toEqual(["ok"]);
+  });
+  it("Party: Glitzertop wird bevorzugt, Baumwolle ist erlaubt", () => {
+    const glitzer = teil({ category: "oberteile", subcategory: "top", name: "Silbernes Glitzertop", colors: ["schwarz"] });
+    const shirt = teil({ category: "oberteile", subcategory: "t-shirt", name: "Shirt", colors: ["schwarz"], material: "baumwolle" });
+    expect(punkte(glitzer, k("party"))).toBeGreaterThan(punkte(shirt, k("party")));
+    expect(vorfiltern([shirt, teil({ category: "hosen", subcategory: "jeans" })], k("party")).map((t) => t.subcategory)).toContain("t-shirt");
+  });
+  it("die KI bekommt bevorzugte Teile und die Beschreibung", () => {
+    const text = regelTextFuerKi("party", KEIN_STIL, artLabel);
+    expect(text).toContain("Passt besonders gut");
+    expect(text).toContain("glitzer");
+    const p = promptOutfit({ teileListe: "t1 | Hosen | Hose | Schwarze Hose | Trainingshose mit Seitenstreifen | schwarz", anlass: "festlich", stil: KEIN_STIL, wetter: "-", profil: "-" });
+    expect(p).toContain("Beschreibung");
+  });
+  it("übernimmt die Beschreibung der Foto-KI, gekürzt und ohne Steuerzeichen", async () => {
+    const { bereinigeMerkmale } = await import("@/lib/ai/validierung");
+    const m = bereinigeMerkmale({ name: "Schwarze Hose", category: "hosen", subcategory: "hose", beschreibung: "Schwarze Trainingshose\nmit gelben Seitenstreifen " + "x".repeat(300) });
+    expect(m.description?.startsWith("Schwarze Trainingshose mit gelben Seitenstreifen")).toBe(true);
+    expect(m.description!.length).toBeLessThanOrEqual(160);
+  });
+});

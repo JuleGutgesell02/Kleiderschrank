@@ -120,6 +120,8 @@ Für 👍/👎, „Heute getragen“, Planen, Passform/Länge und Fehlerberichte
 2. Supabase → **SQL Editor** → **New query** → einfügen → **Run**. Die Datei darf mehrmals ausgeführt werden.
 3. Erscheint der Hinweis „automatisches Löschen nicht eingerichtet“: Supabase → **Database** → **Extensions** → `pg_cron` einschalten und die Datei noch einmal ausführen. (Dann werden Fehlerberichte nach 90 Tagen automatisch gelöscht.)
 
+**Neu (29.12.2026): Beschreibung je Teil.** Bitte auch die Datei `supabase/migrations/20261229120000_beschreibung.sql` genauso ausführen, **bevor** der Pull Request gemergt wird. Sie ergänzt das Feld „Beschreibung“. Ohne sie schlägt das Speichern neuer Teile fehl.
+
 **Fehlerberichte ansehen:** Supabase → **Table Editor** → `error_logs`. `source = browser` heißt: Fehler im Handy/Browser, `server` heißt: Fehler bei der KI-Anfrage.
 
 ---
