@@ -4,6 +4,8 @@
 const PREISE: Record<string, { ein: number; aus: number }> = {
   // Mistral Small (Alias mistral-small-latest), Stand Dezember 2026. Bitte mit mistral.ai/pricing abgleichen.
   "mistral-small-latest": { ein: 0.15, aus: 0.6 },
+  // Mistral Large 4 (für Fotos), Stand Dezember 2026: docs.mistral.ai/inference/pricing
+  "mistral-large-latest": { ein: 0.7, aus: 2.1 },
   // Anthropic, Stand Dezember 2026 laut MVP-Plan
   "claude-haiku-5-5": { ein: 0.1, aus: 0.5 },
   "claude-sonnet-5-5": { ein: 2, aus: 10 },

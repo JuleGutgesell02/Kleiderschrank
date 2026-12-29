@@ -5,7 +5,7 @@
 // - Ersatz-Vorschläge, wenn die KI nicht verfügbar ist oder das Limit erreicht ist
 
 import type { Kategorie, Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, Slot } from "@/lib/typen";
-import { ALLGEMEINE_ART, artImNamen, findeArt } from "@/lib/arten";
+import { ALLGEMEINE_ART, ARTEN, artImNamen, ersteArtImText, findeArt } from "@/lib/arten";
 
 const ALLGEMEINE_ARTEN = new Set(Object.values(ALLGEMEINE_ART));
 import { heuteIso, tageZwischen } from "@/lib/datum";
@@ -54,11 +54,16 @@ export function brauchtJacke(k: Pick<OutfitKontext, "temperatur" | "regen"> & Pa
 }
 
 /** Art eines Teils (aus der Art-Angabe oder notfalls aus dem Namen). */
-function artVon(t: Pick<Kleidungsstueck, "subcategory" | "name"> & { description?: string | null }) {
+function artVon(t: Pick<Kleidungsstueck, "subcategory" | "name" | "category"> & { description?: string | null }) {
   const art = findeArt(t.subcategory);
   // Allgemeine Art ("Hose", "Oberteil"): lieber im Namen und in der Beschreibung nachsehen
   // (z. B. "Sporthose" → Jogginghose)
-  if (!art || ALLGEMEINE_ARTEN.has(art)) return artImNamen(t.name) ?? artImNamen(t.description ?? "") ?? art;
+  if (!art || ALLGEMEINE_ARTEN.has(art)) {
+    // Nur Arten der gewählten Kategorie zählen: Eine Jacke mit dem alten Namen "T-Shirt in Braun" bleibt eine Jacke.
+    const imNamen = artImNamen(t.name);
+    if (imNamen && ARTEN[imNamen].kategorie === t.category && !ALLGEMEINE_ARTEN.has(imNamen)) return imNamen;
+    return ersteArtImText(t.description, t.category) ?? art ?? ersteArtImText(t.name, t.category);
+  }
   return art;
 }
 

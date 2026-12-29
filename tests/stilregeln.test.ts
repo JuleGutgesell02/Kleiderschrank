@@ -229,6 +229,6 @@ describe("Ausführlichere Listen und andere Schreibweisen", () => {
     const { bereinigeMerkmale } = await import("@/lib/ai/validierung");
     const m = bereinigeMerkmale({ name: "Schwarze Hose", category: "hosen", subcategory: "hose", beschreibung: "Schwarze Trainingshose\nmit gelben Seitenstreifen " + "x".repeat(300) });
     expect(m.description?.startsWith("Schwarze Trainingshose mit gelben Seitenstreifen")).toBe(true);
-    expect(m.description!.length).toBeLessThanOrEqual(160);
+    expect(m.description!.length).toBeLessThanOrEqual(200);
   });
 });

@@ -10,6 +10,8 @@ import { ErlaubnisDialog, kameraErlaubt, kameraErlauben } from "@/components/Erl
 import { pflichtfelderOk, TeilFormular } from "@/components/TeilFormular";
 import { meldeFehler } from "@/components/FehlerMelder";
 import { blobZuBase64, verkleinereFoto } from "@/lib/bild";
+import { artAbleiten, beschreibungMitArt } from "@/lib/arten";
+import type { Rueckfrage, RueckfrageOption } from "@/lib/ai/pruefung";
 import { daten } from "@/lib/daten";
 import { modellGeladen, stelleFrei } from "@/lib/freistellen";
 import { T } from "@/lib/texte/de";
@@ -41,6 +43,7 @@ export default function Hinzufuegen() {
   const [merkmale, setMerkmale] = useState<TeilMerkmale>(LEER);
   const [kiVorschlag, setKiVorschlag] = useState<TeilMerkmale | null>(null);
   const [konfidenz, setKonfidenz] = useState<number | null>(null);
+  const [rueckfrage, setRueckfrage] = useState<Rueckfrage | null>(null);
   const [hinweis, setHinweis] = useState<string | null>(null);
   const [barcode, setBarcode] = useState<string | null>(null);
   const [scannen, setScannen] = useState(false);
@@ -86,6 +89,7 @@ export default function Hinzufuegen() {
     if (!datei) return;
     setFehler(null);
     setHinweis(null);
+    setRueckfrage(null);
     setSchritt("analyse");
     let klein: Blob;
     try {
@@ -107,7 +111,9 @@ export default function Hinzufuegen() {
       });
       const d = await res.json();
       if (res.ok) {
-        const { confidence, ...m } = d.merkmale;
+        const { confidence, ...roh } = d.merkmale;
+        const m: TeilMerkmale = { ...roh, description: beschreibungMitArt(roh) };
+        setRueckfrage(d.rueckfrage ?? null);
         setMerkmale(m);
         setKiVorschlag(m);
         setKonfidenz(confidence ?? null);
@@ -128,6 +134,15 @@ export default function Hinzufuegen() {
     setSchritt("pruefen");
   }
 
+  /** Antwort auf die Rückfrage der KI. Gilt danach wie ein KI-Vorschlag. */
+  function rueckfrageBeantworten(o: RueckfrageOption) {
+    const { label: _label, ...angaben } = o;
+    void _label;
+    setMerkmale((alt) => ({ ...alt, ...angaben }));
+    setKiVorschlag((alt) => (alt ? { ...alt, ...angaben } : alt));
+    setRueckfrage(null);
+  }
+
   const codeErkannt = useCallback(async (code: string) => {
     setScannen(false);
     setBarcode(code);
@@ -146,6 +161,7 @@ export default function Hinzufuegen() {
       await daten.teilAnlegen(
         {
           ...merkmale,
+          subcategory: artAbleiten(kiVorschlag ?? LEER, merkmale),
           name: merkmale.name.trim() || "Neues Teil",
           barcode,
           ai_confidence: konfidenz,
@@ -172,6 +188,7 @@ export default function Hinzufuegen() {
     setMerkmale(LEER);
     setKiVorschlag(null);
     setKonfidenz(null);
+    setRueckfrage(null);
     setBarcode(null);
     setDoppelt(false);
     setHinweis(null);
@@ -258,7 +275,25 @@ export default function Hinzufuegen() {
               </button>
             )}
           </div>
-          {hinweis ? <Meldung art={hinweis === T.hinzufuegen.ohneKi ? "info" : "fehler"}>{hinweis}</Meldung> : <Meldung art="info">{T.hinzufuegen.gegenchecken}</Meldung>}
+          {hinweis ? (
+            <Meldung art={hinweis === T.hinzufuegen.ohneKi ? "info" : "fehler"}>{hinweis}</Meldung>
+          ) : rueckfrage && rueckfrage.optionen.length > 1 ? (
+            <section className="karte order-first flex flex-col gap-3 p-4" role="status">
+              <h2 className="text-[20px]">{T.hinzufuegen.rueckfrage}</h2>
+              <div className="flex flex-wrap gap-2">
+                {rueckfrage.optionen.map((o) => (
+                  <button key={o.subcategory} type="button" className="chip" onClick={() => rueckfrageBeantworten(o)}>
+                    {o.label}
+                  </button>
+                ))}
+                <button type="button" className="chip" onClick={() => setRueckfrage({ optionen: [] })}>
+                  {T.hinzufuegen.rueckfrageAndere}
+                </button>
+              </div>
+            </section>
+          ) : (
+            <Meldung art="info">{rueckfrage ? T.hinzufuegen.unsicher : T.hinzufuegen.gegenchecken}</Meldung>
+          )}
 
           <TeilFormular wert={merkmale} onChange={setMerkmale} />
 

@@ -84,9 +84,9 @@ Stand 16. Dezember 2026: Mistral hat den kostenlosen API-Plan abgeschafft, und G
 3. In Vercel → **Settings** → **Environment Variables**: `AI_PROVIDER` = `mistral` und `MISTRAL_API_KEY` = euer Schlüssel.
 4. **Redeploy** ausführen.
 
-Kontrolle: In der App unter **Profil** steht bei „KI-Nutzung heute“ jetzt `mistral · mistral-small-latest`.
+Kontrolle: In der App unter **Profil** steht bei „KI-Nutzung heute“ jetzt `mistral · mistral-small-latest · Fotos: mistral-large-latest`. Fotos laufen über das große Modell, weil es Kleidung genauer erkennen soll, Outfits über das kleine. Mit `AI_MODEL_FOTO` lässt sich das Foto-Modell in Vercel ändern (z. B. `mistral-small-latest`, wenn es günstiger sein soll).
 
-**Kosten:** Ein Foto kostet etwa 0,05 Cent, ein Outfit-Vorschlag etwa 0,1 Cent. 10 € reichen für rund 20.000 Fotos. Die Bremse in der App (höchstens 2.000 KI-Anfragen im Monat) begrenzt den Verbrauch auf etwa 2 € im Monat.
+**Kosten:** Ein Foto kostet geschätzt etwa 0,5 Cent, ein Outfit-Vorschlag etwa 0,1 Cent. Ist sich die KI unsicher, schaut sie ein zweites Mal hin, dann kostet das Foto etwa das Doppelte. 10 € reichen damit für grob 1.000 bis 2.000 Fotos. Die Bremse in der App (höchstens 2.000 KI-Anfragen im Monat) begrenzt nur die Anzahl: Wären alle davon Fotos, könnten es 10 € und mehr im Monat werden. Die echten Kosten stehen in Supabase in der Tabelle `ai_usage`.
 
 **KI ausschalten** (z. B. wenn das Guthaben leer ist): `AI_PROVIDER` auf `aus` setzen und **Redeploy**. Dann füllt man die Angaben selbst aus, und Outfits kommen aus festen Regeln.
 
@@ -139,7 +139,7 @@ Vor dem öffentlichen Start:
 
 ## Kosten im Blick behalten
 
-- **Mistral (Prepaid-Guthaben), Vercel Hobby, Supabase Free:** nur das Mistral-Guthaben (ca. 0,05 Cent pro Foto, 0,1 Cent pro Outfit-Anfrage).
+- **Mistral (Prepaid-Guthaben), Vercel Hobby, Supabase Free:** nur das Mistral-Guthaben (geschätzt ca. 0,5 Cent pro Foto, bei zweiter Prüfung das Doppelte; 0,1 Cent pro Outfit-Anfrage).
 - **Begrenzungen in der App** (in Vercel änderbar, ohne Code):
   - `AI_LIMIT_FOTOS_PRO_TAG` (Standard 40 Fotos pro Person und Tag)
   - `AI_LIMIT_OUTFITS_PRO_TAG` (Standard 30 Outfit-Anfragen pro Person und Tag; danach kommen die Vorschläge ohne Meldung aus festen Regeln)

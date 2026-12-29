@@ -10,7 +10,7 @@ import { Seite } from "@/components/Seite";
 import { pflichtfelderOk, TeilFormular } from "@/components/TeilFormular";
 import { blobZuBase64, verkleinereFoto } from "@/lib/bild";
 import { daten } from "@/lib/daten";
-import { artLabel } from "@/lib/arten";
+import { artAbleiten, artLabel, beschreibungMitArt } from "@/lib/arten";
 import { datumKurz } from "@/lib/datum";
 import { FARBEN, JAHRESZEITEN, KATEGORIEN, LAENGEN_JE_KATEGORIE, MUSTER, PASSFORMEN, T, WAERME } from "@/lib/texte/de";
 import type { TeilMerkmale } from "@/lib/typen";
@@ -49,9 +49,11 @@ export default function TeilDetails() {
 
   async function speichern() {
     if (!teil || !bearbeiten) return;
+    const vorher = { ...teil, description: beschreibungMitArt(teil) }; // so wie das Formular am Anfang aussah
+    const neu = { ...bearbeiten, subcategory: artAbleiten(vorher, bearbeiten), user_edited: true };
     try {
-      await daten.teilAendern(teil.id, { ...bearbeiten, user_edited: true });
-      setDaten({ ...teil, ...bearbeiten, user_edited: true });
+      await daten.teilAendern(teil.id, neu);
+      setDaten({ ...teil, ...neu });
       setBearbeiten(null);
     } catch {
       setFehler(T.allgemein.fehler);
@@ -174,7 +176,7 @@ export default function TeilDetails() {
               onClick={() => {
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 const { id: _i, bild_url, image_path, barcode, ai_confidence, user_edited, is_favorite, created_at, user_id, image_cutout_path, wear_count, last_worn_on, ...m } = teil;
-                setBearbeiten(m);
+                setBearbeiten({ ...m, description: beschreibungMitArt(m) });
               }}
             >
               {T.teil.bearbeiten}
