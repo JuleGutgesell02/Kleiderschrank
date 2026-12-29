@@ -36,3 +36,28 @@ it("weicht auf das kleine Modell aus, wenn das große nicht verfügbar ist", asy
   expect(modelle()).toEqual(["mistral-large-latest", "mistral-small-latest"]);
   expect(r.verbrauch.modell).toBe("mistral-small-latest");
 });
+
+const roh = (content: unknown) => new Response(JSON.stringify({ choices: [{ message: { content } }], usage: { prompt_tokens: 1000, completion_tokens: 100 } }));
+it("liest die Antwort des großen Modells: Gedanken und Text als Liste", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(roh([
+    { type: "thinking", thinking: [{ type: "text", text: "Vielleicht {ein Hemd}?" }] },
+    { type: "text", text: JSON.stringify(gut) },
+  ]));
+  const r = await analysiereKleidungsstueck({ base64: "abc", mime: "image/jpeg" });
+  expect(r.merkmale.subcategory).toBe("top");
+  expect(modelle()).toEqual(["mistral-large-latest"]);
+  const body = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+  expect(body.reasoning_effort).toBe("low");
+  expect(body.max_tokens).toBeGreaterThan(3000);
+});
+it("weicht aus, wenn das große Modell keine lesbare Antwort gibt", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(roh([{ type: "thinking", thinking: [] }])).mockResolvedValueOnce(ok(gut));
+  const r = await analysiereKleidungsstueck({ base64: "abc", mime: "image/jpeg" });
+  expect(r.merkmale.subcategory).toBe("top");
+  expect(modelle()).toEqual(["mistral-large-latest", "mistral-small-latest"]);
+});
+it("probiert bei leerem Guthaben kein zweites Modell", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce(new Response("", { status: 402 }));
+  await expect(analysiereKleidungsstueck({ base64: "abc", mime: "image/jpeg" })).rejects.toThrow("402");
+  expect(modelle()).toHaveLength(1);
+});
