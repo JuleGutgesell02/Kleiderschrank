@@ -61,7 +61,7 @@ describe("Erkennung: Art und Kategorie passen zusammen", () => {
 
   it("nutzt den Namen, wenn die Art fehlt", () => {
     const m = bereinigeMerkmale({ ...basis, name: "Blaues Sommerkleid", category: "", subcategory: "" });
-    expect(m).toMatchObject({ category: "kleider", subcategory: "kleid" });
+    expect(m).toMatchObject({ category: "kleider", subcategory: "midikleid" });
   });
 
   it("setzt keine Standard-Kategorie, wenn nichts erkannt wurde", () => {

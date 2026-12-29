@@ -73,6 +73,16 @@ export function TeilFormular({ wert, onChange }: { wert: TeilMerkmale; onChange:
       <Feld titel="Material">
         <input className="eingabe" value={wert.material} placeholder="z. B. Baumwolle, Denim, Wolle" onChange={(e) => setze("material", e.target.value)} />
       </Feld>
+      <Feld titel="Beschreibung">
+        <textarea
+          className="eingabe min-h-20"
+          maxLength={160}
+          value={wert.description ?? ""}
+          placeholder="z. B. Schwarze Trainingshose mit gelben Seitenstreifen"
+          onChange={(e) => setze("description", e.target.value)}
+        />
+        <p className="text-xs text-taupe">Hilft der KI, das Teil richtig einzuordnen. Die KI füllt das beim Foto selbst aus.</p>
+      </Feld>
       <Feld titel="Jahreszeiten">
         <ChipAuswahl optionen={JAHRESZEITEN} werte={wert.seasons} onChange={(w) => setze("seasons", w)} />
       </Feld>

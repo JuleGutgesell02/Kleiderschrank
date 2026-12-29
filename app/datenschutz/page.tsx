@@ -59,7 +59,7 @@ export default function Datenschutz() {
 
       <h2>5. Künstliche Intelligenz</h2>
       <p>
-        Wenn du ein Teil hinzufügst, schicken wir das Foto an {R.kiDienst}, damit Kategorie, Farbe und Stil erkannt werden. Für Outfit-Vorschläge
+        Wenn du ein Teil hinzufügst, schicken wir das Foto an {R.kiDienst}, damit Kategorie, Farbe, Stil und eine kurze Beschreibung des Teils erkannt werden. Das passiert auch, wenn du bei einem Teil „Beschreibung erkennen lassen“ tippst. Für Outfit-Vorschläge
         schicken wir eine reine Textliste deiner Teile, deine Stil-Vorlieben, den Anlass und das Wetter, aber keine Fotos, keinen Namen und keine
         E-Mail-Adresse. Die Server stehen in der EU. Wir nutzen den kostenpflichtigen Zugang (API); laut Anbieter werden diese Daten nicht zum
         Trainieren der KI verwendet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.

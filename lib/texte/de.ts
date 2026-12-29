@@ -246,6 +246,12 @@ export const T = {
     abbrechen: "Abbrechen",
     favorit: "Lieblingsteil",
     inOutfit: "In Outfits verwenden",
+    beschreibungErkennen: "Beschreibung von der KI erkennen lassen",
+    beschreibungNeu: "Beschreibung neu erkennen lassen",
+    beschreibungLaeuft: "Die KI sieht sich das Foto an …",
+    beschreibungHinweis: "Zählt wie ein neues Foto für dein Tageslimit.",
+    beschreibungFehler: "Die Beschreibung konnte gerade nicht erkannt werden. Versuch es später noch einmal.",
+    beschreibungLimit: "Für heute ist das Foto-Limit erreicht. Morgen geht es wieder.",
   },
 
   hinzufuegen: {

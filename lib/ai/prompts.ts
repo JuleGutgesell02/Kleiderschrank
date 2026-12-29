@@ -67,6 +67,7 @@ Gib ein JSON-Objekt mit genau diesen Feldern zurück, in dieser Reihenfolge:
   "category": eine von [${liste(KATEGORIEN)}],
   "subcategory": ein Schlüssel aus der Liste der Arten deiner Kategorie,
   "name": kurzer deutscher Name aus Farbe und Art,
+  "beschreibung": ein kurzer deutscher Satz (höchstens 15 Wörter) zu diesem Teil mit Farbe, Art und dem, was es besonders macht: z. B. Streifen, Aufdruck, Glitzer, Pailletten, Spitze, Schnitt, Verschluss oder Material. Beispiel: "Schwarze Trainingshose mit gelben Seitenstreifen und Gummibund". Keine Marken, keine Personen, keine anderen Teile,
   "colors": 1 bis 3 Farben, Hauptfarbe zuerst, nur aus [${liste(FARBEN)}],
   "pattern": eine von [${liste(MUSTER)}],
   "fit": Passform, eine von [${liste(PASSFORMEN)}], nur bei Kleidung (nicht bei Schuhen, Taschen, Accessoires) und nur wenn erkennbar, sonst "",
@@ -121,13 +122,14 @@ ${stilTeil}
 Wetter: ${args.wetter}
 Über die Person: ${args.profil}
 
-Vorhandene Teile (Kürzel | Kategorie | Art | Name | Farben | Muster | Passform/Länge | Stile | Wärme 1-5 | Regen | zuletzt getragen):
+Vorhandene Teile (Kürzel | Kategorie | Art | Name | Beschreibung | Farben | Muster | Passform/Länge | Stile | Wärme 1-5 | Regen | zuletzt getragen):
 ${args.teileListe}
 ${frueher}${geschmack ? `\n${geschmack}\n` : ""}
 Regeln:
 - Jedes Outfit hat entweder (Oberteil + Hose oder Rock) oder ein Kleid, dazu Schuhe.
 ${regelTextFuerKi(args.anlass, args.stil, artLabel)}
 - Teile, die nicht zum Anlass passen, nicht verwenden, auch wenn sie zum Stil passen.
+- Lies auch die Beschreibung: Sie sagt, was für ein Teil es wirklich ist (z. B. ist eine "Hose mit Seitenstreifen und Gummibund" eine Jogginghose).
 - Unter 15 °C oder bei Regen kommt eine Jacke dazu, falls vorhanden (außer der Anlass findet drinnen statt).
 - Tasche und ein Accessoire sind optional.
 - Achte auf stimmige Proportionen (z. B. weites Oberteil zu schmaler Hose oder kurzes Oberteil zu hoher Taille), falls Passform/Länge angegeben sind.
