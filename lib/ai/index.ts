@@ -122,11 +122,12 @@ export async function analysiereKleidungsstueck(
   try {
     return await erkenneMit(anbieter, foto);
   } catch (e) {
-    // Foto-Modell für dieses Konto nicht verfügbar? Dann mit dem normalen Modell weitermachen.
+    // Klappt das Foto-Modell nicht (nicht verfügbar, zu langsam, unlesbare Antwort), mit dem normalen Modell weitermachen.
+    // Nicht bei falschem Schlüssel, leerem Guthaben oder zu vielen Anfragen: Das gilt für beide Modelle.
     const ersatz = kiAnbieter();
-    const nichtVerfuegbar = e instanceof KiFehler && [400, 403, 404].includes(e.status ?? 0);
-    if (!nichtVerfuegbar || !ersatz || ersatz.modell === anbieter.modell) throw e;
-    console.warn(`Foto-Modell ${anbieter.modell} nicht verfügbar, nutze ${ersatz.modell}:`, e.message);
+    const giltFuerAlle = e instanceof KiFehler && [401, 402, 429].includes(e.status ?? 0);
+    if (giltFuerAlle || !ersatz || ersatz.modell === anbieter.modell) throw e;
+    console.warn(`Foto-Modell ${anbieter.modell} hat nicht geklappt, nutze ${ersatz.modell}:`, e instanceof Error ? e.message : e);
     return erkenneMit(ersatz, foto);
   }
 }
