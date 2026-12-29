@@ -53,21 +53,26 @@ export const PROMPT_ANALYSE = `Analysiere das Kleidungsstück auf diesem Foto. I
 
 Gehe in dieser Reihenfolge vor:
 1. Schau genau hin und beschreibe in "beobachtung" mit eigenen Worten, was du siehst: Was für ein Teil ist es? Wo am Körper wird es getragen? Länge, Ärmel, Ausschnitt oder Kragen, Verschluss (Knöpfe, Reißverschluss, Kapuze), Stoff.
-2. Leite daraus die Kategorie ab:
+2. Beantworte die Kontrollfragen "aermel", "vorne_offen" und "hosenbeine" nur nach dem, was du siehst. Rate nicht, sondern nimm im Zweifel "unklar".
+3. Leite daraus die Kategorie ab:
 ${KATEGORIE_HILFE}
-3. Wähle dann die Art ("subcategory") NUR aus der Liste deiner Kategorie. Nimm die Art, deren Merkmale auf dem Foto wirklich zu sehen sind:
+4. Wähle dann die Art ("subcategory") NUR aus der Liste deiner Kategorie. Nimm die Art, deren Merkmale auf dem Foto wirklich zu sehen sind:
 ${ARTEN_HILFE}
    Ähnliche Arten unterscheidest du an ihren Merkmalen (z. B. Strick oder Jersey, Kapuze oder nicht, offen oder geschlossen, Länge).
    Bist du dir zwischen zwei Arten unsicher, nimm die allgemeine Art deiner Kategorie (oberteil, hose, rock, kleid, jacke, schuhe, tasche oder accessoire). Lieber allgemein als falsch.
-4. Der Name besteht aus Farbe und Art, höchstens 4 Wörter. Er muss zur gewählten Art passen und darf keine andere Art nennen.
+5. Prüfe: Passen Kategorie und Art zu deinen Antworten auf die Kontrollfragen? Ein Teil mit Hosenbeinen ist kein Rock. Ein Teil ohne Ärmel ist kein Langarmshirt. Ein festes Teil mit durchgehendem Verschluss ist kein T-Shirt.
+6. Der Name besteht aus Farbe und Art, höchstens 4 Wörter. Er muss zur gewählten Art passen und darf keine andere Art nennen.
 
 Gib ein JSON-Objekt mit genau diesen Feldern zurück, in dieser Reihenfolge:
 {
   "beobachtung": ein kurzer Satz zu dem, was du siehst,
+  "aermel": eine von [keine, kurz, lang, unklar],
+  "vorne_offen": "ja", wenn vorne ein Verschluss von oben bis unten geht (Reißverschluss, Knöpfe, Schnallen) oder das Teil vorne offen ist, sonst "nein" oder "unklar",
+  "hosenbeine": "ja", wenn zwei getrennte Beine zu sehen sind, sonst "nein" oder "unklar",
   "category": eine von [${liste(KATEGORIEN)}],
   "subcategory": ein Schlüssel aus der Liste der Arten deiner Kategorie,
   "name": kurzer deutscher Name aus Farbe und Art,
-  "beschreibung": ein kurzer deutscher Satz (höchstens 15 Wörter) zu diesem Teil mit Farbe, Art und dem, was es besonders macht: z. B. Streifen, Aufdruck, Glitzer, Pailletten, Spitze, Schnitt, Verschluss oder Material. Beispiel: "Schwarze Trainingshose mit gelben Seitenstreifen und Gummibund". Keine Marken, keine Personen, keine anderen Teile,
+  "beschreibung": genaue deutsche Beschreibung in 1 bis 2 Sätzen, 12 bis 22 Wörter, höchstens 190 Zeichen. Beginne mit Farbe und Art. Nenne dann, was zu sehen ist: Schnitt, Ärmel oder Träger, Kragen oder Ausschnitt, Verschluss, Muster, Material und Besonderheiten wie Streifen, Aufdruck, Glitzer oder Spitze. Beispiel: "Schwarze Trainingshose mit gelben Seitenstreifen, weitem geradem Bein und Gummibund mit Kordel, aus glattem Trainingsstoff". Keine Marken, keine Personen, keine anderen Teile, keine Anlässe,
   "colors": 1 bis 3 Farben, Hauptfarbe zuerst, nur aus [${liste(FARBEN)}],
   "pattern": eine von [${liste(MUSTER)}],
   "fit": Passform, eine von [${liste(PASSFORMEN)}], nur bei Kleidung (nicht bei Schuhen, Taschen, Accessoires) und nur wenn erkennbar, sonst "",
@@ -77,12 +82,22 @@ Gib ein JSON-Objekt mit genau diesen Feldern zurück, in dieser Reihenfolge:
   "seasons": passende Jahreszeiten aus [${liste(JAHRESZEITEN)}],
   "warmth": Zahl 1 bis 5 (1 = sehr luftig, 5 = sehr warm),
   "rain_ok": true oder false (regentauglich?),
+  "alternative": der Schlüssel der zweitwahrscheinlichsten Art (auch aus einer anderen Kategorie), sonst "",
   "confidence": Zahl 0 bis 1, wie sicher du dir bei Kategorie und Art bist
 }
 Wenn kein Kleidungsstück zu sehen ist, setze "category" auf "" und "confidence" auf 0.
 
 Stil-Liste (Schlüssel: typische Teile; Farben und Muster):
 ${STIL_KURZ}`;
+
+/** Zweiter Blick auf dasselbe Foto, wenn die erste Antwort nicht zusammenpasst oder unsicher war. */
+export function promptKontrolle(gruende: string[]) {
+  return `${PROMPT_ANALYSE}
+
+ACHTUNG: Das ist eine zweite, besonders sorgfältige Prüfung. Eine erste Einschätzung war fraglich:
+${gruende.map((g) => `- ${g}`).join("\n")}
+Übernimm nichts davon ungeprüft. Schau dir das Foto neu an, beantworte zuerst die Kontrollfragen und entscheide dann.`;
+}
 
 export const SYSTEM_OUTFIT = `Du bist eine einfühlsame Stylistin. Du stellst Outfits ausschließlich aus der Liste der vorhandenen Teile zusammen und erfindest niemals Teile.
 Antworte ausschließlich mit einem JSON-Objekt, ohne weiteren Text.`;

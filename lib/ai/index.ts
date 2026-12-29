@@ -8,9 +8,10 @@ import "server-only";
 import { anthropicAnbieter } from "./anbieter/anthropic";
 import { geminiAnbieter } from "./anbieter/gemini";
 import { mistralAnbieter } from "./anbieter/mistral";
-import { PROMPT_ANALYSE, SYSTEM_ANALYSE, SYSTEM_OUTFIT, promptOutfit } from "./prompts";
+import { PROMPT_ANALYSE, SYSTEM_ANALYSE, SYSTEM_OUTFIT, promptKontrolle, promptOutfit } from "./prompts";
+import { erkenneMitKontrolle, type Rueckfrage } from "./pruefung";
 import { KiFehler, type KiAnbieter } from "./typen";
-import { bereinigeMerkmale, bereinigeOutfits, jsonAusText } from "./validierung";
+import { bereinigeOutfits, jsonAusText, type BereinigteMerkmale } from "./validierung";
 import { kostenUsd } from "./kosten";
 import { artLabel } from "@/lib/arten";
 import { drinnen, kernSchluessel, mitPflichtteil, poolFuerKi, pruefeOutfit, type OutfitKontext } from "@/lib/outfit/regeln";
@@ -28,9 +29,17 @@ export type Verbrauch = {
   dauerMs: number;
 };
 
-export function kiAnbieter(): KiAnbieter | null {
+const MISTRAL_FOTO_MODELL = "mistral-large-latest";
+
+/**
+ * Fotos brauchen ein stärkeres Modell als die Outfit-Texte. Bei Mistral ist das "mistral-large-latest".
+ * AI_MODEL gilt dort nur für Outfits, AI_MODEL_FOTO ändert das Foto-Modell.
+ */
+export function kiAnbieter(zweck: "foto" | "outfit" = "outfit"): KiAnbieter | null {
   const name = (process.env.AI_PROVIDER ?? "demo").toLowerCase().trim();
-  const modell = process.env.AI_MODEL?.trim() || undefined;
+  const standard = process.env.AI_MODEL?.trim() || undefined;
+  const modell =
+    zweck === "foto" ? process.env.AI_MODEL_FOTO?.trim() || (name === "mistral" ? MISTRAL_FOTO_MODELL : standard) : standard;
   switch (name) {
     case "mistral":
       return process.env.MISTRAL_API_KEY ? mistralAnbieter(process.env.MISTRAL_API_KEY, modell) : null;
@@ -45,7 +54,9 @@ export function kiAnbieter(): KiAnbieter | null {
 
 export function kiName() {
   const a = kiAnbieter();
-  return a ? `${a.name} · ${a.modell}` : "demo";
+  const f = kiAnbieter("foto");
+  if (!a) return "demo";
+  return f && f.modell !== a.modell ? `${a.name} · ${a.modell} · Fotos: ${f.modell}` : `${a.name} · ${a.modell}`;
 }
 
 // Meldet der Anbieter "Guthaben leer" (402), "Schlüssel ungültig" (401) oder "zu viele Anfragen" (429),
@@ -94,25 +105,71 @@ const DEMO_TEILE: (TeilMerkmale & { confidence: number })[] = [
   { name: "Beiger Trenchcoat", description: "Beiger Trenchcoat mit Gürtel und Knopfleiste", category: "jacken_maentel", subcategory: "trenchcoat", colors: ["beige"], pattern: "uni", material: "baumwolle", styles: ["klassisch", "elegant"], occasions: [], seasons: ["fruehling", "herbst"], warmth: 3, rain_ok: true, confidence: 0.9 },
 ];
 
-export async function analysiereKleidungsstueck(foto: { base64: string; mime: string }, optionen?: { nurDemo?: boolean }) {
-  const anbieter = optionen?.nurDemo ? null : kiAnbieter();
+export async function analysiereKleidungsstueck(
+  foto: { base64: string; mime: string },
+  optionen?: { nurDemo?: boolean },
+): Promise<{ merkmale: BereinigteMerkmale; rueckfrage: Rueckfrage | null; verbrauch: Verbrauch }> {
+  const anbieter = optionen?.nurDemo ? null : kiAnbieter("foto");
   if (!anbieter) {
     // Demo: feste Beispielwerte, abhängig vom Foto, damit nicht immer dasselbe kommt
     const i = foto.base64.length % DEMO_TEILE.length;
     return {
       merkmale: DEMO_TEILE[i],
-      verbrauch: { anbieter: "demo", modell: "demo", inputTokens: 0, outputTokens: 0, kostenUsd: 0, dauerMs: 0 } as Verbrauch,
+      rueckfrage: null,
+      verbrauch: { anbieter: "demo", modell: "demo", inputTokens: 0, outputTokens: 0, kostenUsd: 0, dauerMs: 0 },
     };
   }
+  try {
+    return await erkenneMit(anbieter, foto);
+  } catch (e) {
+    // Foto-Modell für dieses Konto nicht verfügbar? Dann mit dem normalen Modell weitermachen.
+    const ersatz = kiAnbieter();
+    const nichtVerfuegbar = e instanceof KiFehler && [400, 403, 404].includes(e.status ?? 0);
+    if (!nichtVerfuegbar || !ersatz || ersatz.modell === anbieter.modell) throw e;
+    console.warn(`Foto-Modell ${anbieter.modell} nicht verfügbar, nutze ${ersatz.modell}:`, e.message);
+    return erkenneMit(ersatz, foto);
+  }
+}
+
+async function erkenneMit(anbieter: KiAnbieter, foto: { base64: string; mime: string }) {
   const { wert, verbrauch } = await messen(anbieter, async () => {
-    const a = await anbieter.frage({ system: SYSTEM_ANALYSE, prompt: PROMPT_ANALYSE, bild: foto, maxTokens: 700 });
-    const roh = jsonAusText(a.text) as Record<string, unknown>;
-    const wert = bereinigeMerkmale(roh);
+    let ein = 0;
+    let aus = 0;
+    const wert = await erkenneMitKontrolle(async (gruende) => {
+      try {
+        const a = await anbieter.frage({
+          system: SYSTEM_ANALYSE,
+          prompt: gruende ? promptKontrolle(gruende) : PROMPT_ANALYSE,
+          bild: foto,
+          maxTokens: 900,
+        });
+        ein += a.inputTokens;
+        aus += a.outputTokens;
+        return jsonAusText(a.text) as Record<string, unknown>;
+      } catch (e) {
+        if (gruende) pauseBeiFehler(e); // Fehler beim zweiten Blick: Das erste Ergebnis bleibt gültig
+        throw e;
+      }
+    });
     // Hilft bei der Fehlersuche in den Vercel-Logs (keine persönlichen Daten, nur die Erkennung)
-    console.info("KI-Analyse:", JSON.stringify({ beobachtung: roh?.beobachtung, ki: [roh?.category, roh?.subcategory], app: [wert.category, wert.subcategory], sicher: wert.confidence }));
-    return { wert, ein: a.inputTokens, aus: a.outputTokens };
+    console.info(
+      "KI-Analyse:",
+      JSON.stringify({
+        modell: anbieter.modell,
+        antworten: wert.antworten.map((r) => ({
+          beobachtung: r.beobachtung,
+          kontrolle: [r.aermel, r.vorne_offen, r.hosenbeine],
+          ki: [r.category, r.subcategory],
+          sicher: r.confidence,
+        })),
+        gruende: wert.gruende,
+        app: [wert.merkmale.category, wert.merkmale.subcategory],
+        rueckfrage: wert.rueckfrage?.optionen.map((o) => o.subcategory) ?? null,
+      }),
+    );
+    return { wert, ein, aus };
   });
-  return { merkmale: wert, verbrauch };
+  return { merkmale: wert.merkmale, rueckfrage: wert.rueckfrage, verbrauch };
 }
 
 // ---------------------------------------------------------------------------
@@ -153,7 +210,7 @@ export async function schlageOutfitsVor(
     kuerzelZuId.set(kuerzel, t.id);
     const schnitt = [t.fit ? PASSFORMEN[t.fit] : "", t.length ? LAENGEN[t.length] : ""].filter(Boolean).join("/") || "-";
     const getragen = t.last_worn_on ? `vor ${Math.max(0, tageZwischen(t.last_worn_on, heute))} T` : "nie";
-    const beschreibung = (t.description ?? "").replace(/[|\n\r]+/g, " ").trim().slice(0, 160) || "-";
+    const beschreibung = (t.description ?? "").replace(/[|\n\r]+/g, " ").trim().slice(0, 200) || "-";
     return [kuerzel, KATEGORIEN[t.category], artLabel(t.subcategory) || "-", t.name, beschreibung, t.colors.join("/"), t.pattern, schnitt, t.styles.join("/") || "-", t.warmth, t.rain_ok ? "ja" : "nein", getragen].join(" | ");
   });
 

@@ -3,6 +3,9 @@
 // Kategorie immer zusammen. Neue Arten hier ergänzen (Schlüssel klein, ohne Umlaute).
 import type { Kategorie } from "@/lib/texte/de";
 
+/** Höchstlänge der Beschreibung (die Datenbank erlaubt 200 Zeichen). */
+export const MAX_BESCHREIBUNG = 200;
+
 export type Art = {
   label: string;
   kategorie: Kategorie;
@@ -33,7 +36,7 @@ export const ARTEN: Record<string, Art> = {
 
   // Hosen
   jeans: { label: "Jeans", kategorie: "hosen", merkmal: "Denim (Jeansstoff), Ziernähte, Nieten, fünf Taschen", synonyme: ["jeanshose", "denim", "jeanshosen", "bluejeans", "mom_jeans", "momjeans", "straight_jeans", "skinny_jeans", "skinnyjeans", "flared_jeans", "schlagjeans", "baggy_jeans", "baggyjeans", "boyfriend_jeans", "wide_leg_jeans", "bootcut"] },
-  stoffhose: { label: "Stoffhose", kategorie: "hosen", merkmal: "glatter gewebter Stoff, oft Bügelfalte, kein Denim", synonyme: ["anzughose", "bundfaltenhose", "marlenehose", "palazzohose", "anzughosen", "bueffelhose", "culotte", "culottes", "schlaghose", "wide_leg", "weite_hose", "tuchhose", "elegante_hose", "businesshose", "bundfalte", "zigarettenhose", "leinenhose"] },
+  stoffhose: { label: "Stoffhose", kategorie: "hosen", merkmal: "glatter gewebter Stoff, oft Bügelfalte, kein Denim", synonyme: ["anzughose", "bundfaltenhose", "marlenehose", "palazzohose", "anzughosen", "bueffelhose", "culotte", "culottes", "hosenrock", "schlaghose", "wide_leg", "weite_hose", "tuchhose", "elegante_hose", "businesshose", "bundfalte", "zigarettenhose", "leinenhose"] },
   chino: { label: "Chino", kategorie: "hosen", merkmal: "Baumwoll-Twill, schräge Taschen vorne, lässiger als Stoffhose", synonyme: ["chinohose", "chinos", "baumwollhose"] },
   leggings: { label: "Leggings", kategorie: "hosen", merkmal: "sehr eng, elastisch, ohne Taschen und ohne Knöpfe", synonyme: ["leggins", "radlerhose", "yogahose", "yoga_leggings", "sportleggings", "tights", "radler", "bikershorts", "biker_shorts", "laufhose", "lauftights"] },
   lederhose: { label: "Lederhose / Lackhose", kategorie: "hosen", merkmal: "lange Hose aus Leder, Kunstleder oder Lack, glänzend", synonyme: ["kunstlederhose", "lackhose", "lederleggings", "vinylhose", "leather_pants"] },
@@ -43,7 +46,7 @@ export const ARTEN: Record<string, Art> = {
   hose: { label: "Hose", kategorie: "hosen", merkmal: "allgemein, wenn die genaue Art unsicher ist" },
 
   // Röcke
-  minirock: { label: "Minirock", kategorie: "roecke", merkmal: "Rock, endet deutlich über dem Knie", synonyme: ["mini_rock", "skort", "hosenrock", "lederrock_kurz", "tennisrock"] },
+  minirock: { label: "Minirock", kategorie: "roecke", merkmal: "Rock, endet deutlich über dem Knie", synonyme: ["mini_rock", "skort", "lederrock_kurz", "tennisrock"] },
   midirock: { label: "Midirock", kategorie: "roecke", merkmal: "Rock, endet zwischen Knie und Wade", synonyme: ["midi_rock", "satinrock", "bleistiftrock", "pencil_skirt", "a_linien_rock", "tellerrock"] },
   maxirock: { label: "Maxirock", kategorie: "roecke", merkmal: "Rock, reicht bis zum Knöchel", synonyme: ["maxi_rock", "langer_rock", "boho_rock", "stufenrock"] },
   faltenrock: { label: "Faltenrock", kategorie: "roecke", merkmal: "Rock mit gleichmäßigen gelegten Falten", synonyme: ["plisseerock"] },
@@ -143,9 +146,14 @@ export function findeArt(wert: unknown): string | null {
   return NACH_SCHLUESSEL.get(k) ?? (k.includes("_") ? artImNamen(k) : null);
 }
 
+/** Zerlegt einen Text in Wörter ohne Satzzeichen ("Rotes Top, ärmellos." → rotes, top, aermellos). */
+function inWoerter(text: string): string[] {
+  return artSchluessel(text).split(/[^a-z0-9]+/).filter(Boolean);
+}
+
 /** Sucht im Namen (z. B. "Blaue Jeans") nach einer bekannten Art. Längste Treffer zuerst. */
 export function artImNamen(name: string): string | null {
-  const woerter = artSchluessel(name).split("_").filter(Boolean);
+  const woerter = inWoerter(name);
   let treffer: string | null = null;
   let laenge = 0;
   for (const wort of woerter) {
@@ -165,4 +173,49 @@ export function artImNamen(name: string): string | null {
 export function artLabel(subcategory: string): string {
   const s = findeArt(subcategory);
   return s ? ARTEN[s].label : subcategory;
+}
+
+/**
+ * Die zuerst genannte Art in einem Text, z. B. "Weiße Bluse, passt unter Pullover" → bluse.
+ * Mit `kategorie` zählen nur Arten dieser Kategorie.
+ */
+export function ersteArtImText(text: string | null | undefined, kategorie?: Kategorie | ""): string | null {
+  const woerter = inWoerter(text ?? "");
+  for (let i = 0; i < woerter.length; i++) {
+    // erst zwei Wörter zusammen ("Track Pants", "Sport-BH"), dann das einzelne Wort
+    const paar = i + 1 < woerter.length ? NACH_SCHLUESSEL.get(`${woerter[i]}_${woerter[i + 1]}`) : undefined;
+    for (const art of [paar, artImNamen(woerter[i])]) {
+      if (art && (!kategorie || ARTEN[art].kategorie === kategorie)) return art;
+    }
+  }
+  return null;
+}
+
+type ArtAngaben = { name: string; category: Kategorie | ""; subcategory: string; description?: string | null };
+
+/**
+ * Die genauere Art hat kein eigenes Feld im Formular, die Outfit-Regeln brauchen sie aber.
+ * Deshalb leiten wir sie aus dem ab, was die Person ändert:
+ * neue Art im Namen → neue Art in der Beschreibung → bisherige Art → allgemeine Art der Kategorie.
+ */
+export function artAbleiten(vorher: ArtAngaben, jetzt: ArtAngaben): string {
+  const kat = jetzt.category;
+  if (!kat) return jetzt.subcategory;
+  const allgemein = ALLGEMEINE_ART[kat];
+  for (const feld of ["name", "description"] as const) {
+    const neu = ersteArtImText(jetzt[feld], kat);
+    if (neu && neu !== allgemein && neu !== ersteArtImText(vorher[feld], kat)) return neu;
+  }
+  const bisher = findeArt(jetzt.subcategory);
+  if (bisher && ARTEN[bisher].kategorie === kat) return jetzt.subcategory;
+  if (!bisher && jetzt.subcategory.trim()) return jetzt.subcategory; // eigene Bezeichnung von früher
+  return ersteArtImText(jetzt.name, kat) ?? ersteArtImText(jetzt.description, kat) ?? allgemein;
+}
+
+/** Nennt die Beschreibung die Art noch nicht, kommt sie davor. So geht beim Zusammenlegen der Felder nichts verloren. */
+export function beschreibungMitArt(t: ArtAngaben): string {
+  const text = (t.description ?? "").trim();
+  const label = artLabel(t.subcategory);
+  if (!label || artImNamen(text) || artSchluessel(text).includes(artSchluessel(label))) return text;
+  return (text ? `${label}: ${text}` : label).slice(0, MAX_BESCHREIBUNG);
 }

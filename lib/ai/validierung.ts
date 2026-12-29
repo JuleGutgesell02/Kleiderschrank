@@ -1,6 +1,6 @@
 // Prüft und bereinigt KI-Antworten, damit nur erlaubte Werte in die App gelangen.
 import { ANLAESSE, FARBEN, JAHRESZEITEN, KATEGORIEN, LAENGEN, LAENGEN_JE_KATEGORIE, MIT_PASSFORM, MUSTER, PASSFORMEN, STILE } from "@/lib/texte/de";
-import { ARTEN, artImNamen, findeArt } from "@/lib/arten";
+import { ARTEN, MAX_BESCHREIBUNG, artImNamen, findeArt } from "@/lib/arten";
 import type { Kategorie, Laenge, Muster, OutfitVorschlag, Passform, Slot, TeilMerkmale } from "@/lib/typen";
 
 /** Holt das JSON-Objekt aus einem Text, auch wenn die KI es in ```json … ``` verpackt. */
@@ -38,7 +38,15 @@ function mehrfach(wert: unknown, erlaubt: Record<string, unknown>, max = 4): str
   return out;
 }
 
-function nameAusArt(art: string, farben: string[]) {
+/** Kürzt am Wortende statt mitten im Wort. */
+function kuerzen(text: string, max: number) {
+  if (text.length <= max) return text;
+  const teil = text.slice(0, max);
+  const ende = teil.lastIndexOf(" ");
+  return (ende > max / 2 ? teil.slice(0, ende) : teil).replace(/[\s,;:–-]+$/, "");
+}
+
+export function nameAusArt(art: string, farben: string[]) {
   const farbe = farben[0] ? FARBEN[farben[0]]?.label : "";
   return farbe ? `${ARTEN[art].label} in ${farbe}` : ARTEN[art].label;
 }
@@ -67,14 +75,18 @@ const KATEGORIE_SYNONYME: Record<string, Kategorie> = {
   accessoires: "accessoires",
 };
 
+/** Kategorie aus der KI-Antwort, auch bei anderer Schreibweise. Leer, wenn unbekannt. */
+export function findeKategorie(wert: unknown): Kategorie | "" {
+  const n = normal(wert);
+  return n in KATEGORIEN ? (n as Kategorie) : (KATEGORIE_SYNONYME[n.replace(/[^a-z]/g, "")] ?? "");
+}
+
 /** Merkmale + Sicherheit der KI. category ist "" (leer), wenn die Kategorie unklar ist. */
 export type BereinigteMerkmale = Omit<TeilMerkmale, "category"> & { category: Kategorie | ""; confidence: number };
 
 export function bereinigeMerkmale(roh: unknown): BereinigteMerkmale {
   const r = (roh ?? {}) as Record<string, unknown>;
-  const katRoh = normal(r.category);
-  const kiKategorie: Kategorie | "" =
-    katRoh in KATEGORIEN ? (katRoh as Kategorie) : (KATEGORIE_SYNONYME[katRoh.replace(/[^a-z]/g, "")] ?? "");
+  const kiKategorie = findeKategorie(r.category);
   const nameRoh = String(r.name ?? "").trim().slice(0, 60);
   const colors = mehrfach(r.colors, FARBEN, 3);
 
@@ -95,8 +107,7 @@ export function bereinigeMerkmale(roh: unknown): BereinigteMerkmale {
   const description = String(r.beschreibung ?? r.description ?? "")
     .replace(/[\u0000-\u001f\u007f]+/g, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 160);
+    .trim();
 
   const warmth = Math.min(5, Math.max(1, Math.round(Number(r.warmth) || 3)));
   const conf = Number(r.confidence);
@@ -110,7 +121,7 @@ export function bereinigeMerkmale(roh: unknown): BereinigteMerkmale {
     fit: category && MIT_PASSFORM.includes(category) && normal(r.fit) in PASSFORMEN ? (normal(r.fit) as Passform) : null,
     length: category && LAENGEN_JE_KATEGORIE[category] && normal(r.length) in LAENGEN ? (normal(r.length) as Laenge) : null,
     material: String(r.material ?? "").trim().toLowerCase().slice(0, 40),
-    description: description || null,
+    description: kuerzen(description, MAX_BESCHREIBUNG) || null,
     styles: mehrfach(r.styles, STILE, 4),
     // Anlass wählt die Person selbst (Entscheidung im MVP-Plan)
     occasions: [],

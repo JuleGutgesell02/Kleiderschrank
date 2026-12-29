@@ -1,7 +1,7 @@
 "use client";
 import { ChipAuswahl } from "./ChipAuswahl";
-import { ARTEN, findeArt } from "@/lib/arten";
-import { FARBEN, JAHRESZEITEN, KATEGORIEN, LAENGEN_JE_KATEGORIE, MIT_PASSFORM, MUSTER, PASSFORMEN, WAERME } from "@/lib/texte/de";
+import { ARTEN, MAX_BESCHREIBUNG, ersteArtImText, findeArt } from "@/lib/arten";
+import { FARBEN, JAHRESZEITEN, KATEGORIEN, LAENGEN_JE_KATEGORIE, MIT_PASSFORM, MUSTER, PASSFORMEN, T, WAERME } from "@/lib/texte/de";
 import type { Kategorie, Laenge, Muster, Passform, TeilMerkmale } from "@/lib/typen";
 
 /** Sind alle Pflichtangaben da? (Kategorie, mindestens eine Farbe, Wärme) */
@@ -11,6 +11,7 @@ export function pflichtfelderOk(w: TeilMerkmale) {
 
 /**
  * Prüf- und Bearbeitungsformular für ein Kleidungsstück. "KI füllt aus, Mensch bestätigt."
+ * Die genauere Art hat kein eigenes Feld: Beim Speichern leitet artAbleiten() sie aus Name und Beschreibung ab.
  * Stil, Anlass und Regentauglichkeit fragen wir bewusst nicht ab, weil sie je nach
  * Kombination unterschiedlich sind. Die KI schätzt sie im Hintergrund für die Outfit-Vorschläge.
  */
@@ -29,6 +30,9 @@ export function TeilFormular({ wert, onChange }: { wert: TeilMerkmale; onChange:
       length: LAENGEN_JE_KATEGORIE[k] ? wert.length : null,
     });
   };
+  // Nennt der Name eine Art aus einer anderen Kategorie (z. B. "Braune Jacke" bei Oberteile)?
+  const artImName = wert.category && !ersteArtImText(wert.name, wert.category) ? ersteArtImText(wert.name) : null;
+  const andereKategorie = artImName ? ARTEN[artImName].kategorie : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,10 +46,26 @@ export function TeilFormular({ wert, onChange }: { wert: TeilMerkmale; onChange:
         <ChipAuswahl einzeln optionen={WAERME} werte={wert.warmth ? [String(wert.warmth)] : []} onChange={(w) => w[0] && setze("warmth", Number(w[0]))} />
       </Feld>
       <Feld titel="Name">
-        <input className="eingabe" value={wert.name} maxLength={60} placeholder="z. B. Hellblaue Jeans" onChange={(e) => setze("name", e.target.value)} />
+        <input className="eingabe" aria-label="Name" value={wert.name} maxLength={60} placeholder="z. B. Hellblaue Jeans" onChange={(e) => setze("name", e.target.value)} />
+        {andereKategorie && (
+          <p className="text-sm text-taupe">
+            {T.teil.kategoriePasstNicht}{" "}
+            <button type="button" className="text-mauve underline" onClick={() => kategorieWaehlen(andereKategorie)}>
+              Zu „{KATEGORIEN[andereKategorie]}“ wechseln
+            </button>
+          </p>
+        )}
       </Feld>
-      <Feld titel="Genauere Art">
-        <input className="eingabe" value={wert.subcategory} placeholder="z. B. Jeans, T-Shirt, Sneaker" onChange={(e) => setze("subcategory", e.target.value)} />
+      <Feld titel="Beschreibung">
+        <textarea
+          className="eingabe min-h-32 py-3"
+          aria-label="Beschreibung"
+          maxLength={MAX_BESCHREIBUNG}
+          value={wert.description ?? ""}
+          placeholder="z. B. Schwarze Trainingshose mit gelben Seitenstreifen, weitem Bein und Gummibund"
+          onChange={(e) => setze("description", e.target.value)}
+        />
+        <p className="text-xs text-taupe">{T.teil.beschreibungTipp}</p>
       </Feld>
       {MIT_PASSFORM.includes(wert.category) && (
         <Feld titel="Passform">
@@ -72,16 +92,6 @@ export function TeilFormular({ wert, onChange }: { wert: TeilMerkmale; onChange:
       </Feld>
       <Feld titel="Material">
         <input className="eingabe" value={wert.material} placeholder="z. B. Baumwolle, Denim, Wolle" onChange={(e) => setze("material", e.target.value)} />
-      </Feld>
-      <Feld titel="Beschreibung">
-        <textarea
-          className="eingabe min-h-20"
-          maxLength={160}
-          value={wert.description ?? ""}
-          placeholder="z. B. Schwarze Trainingshose mit gelben Seitenstreifen"
-          onChange={(e) => setze("description", e.target.value)}
-        />
-        <p className="text-xs text-taupe">Hilft der KI, das Teil richtig einzuordnen. Die KI füllt das beim Foto selbst aus.</p>
       </Feld>
       <Feld titel="Jahreszeiten">
         <ChipAuswahl optionen={JAHRESZEITEN} werte={wert.seasons} onChange={(w) => setze("seasons", w)} />

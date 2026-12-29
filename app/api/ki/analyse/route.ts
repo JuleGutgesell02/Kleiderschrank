@@ -25,13 +25,13 @@ export async function POST(req: Request) {
 
   // Demo-Modus ohne Login: niemals echte KI aufrufen (sonst könnte jede*r unser Kontingent verbrauchen)
   if (person.modus === "demo") {
-    const { merkmale } = await analysiereKleidungsstueck({ base64: bild, mime }, { nurDemo: true });
-    return json({ merkmale, quelle: "demo" });
+    const { merkmale, rueckfrage } = await analysiereKleidungsstueck({ base64: bild, mime }, { nurDemo: true });
+    return json({ merkmale, rueckfrage, quelle: "demo" });
   }
 
   // Keine KI eingerichtet (AI_PROVIDER fehlt oder steht auf "aus"/"demo"):
   // keine erfundenen Beispielwerte speichern, sondern selbst ausfüllen lassen.
-  const anbieter = kiAnbieter();
+  const anbieter = kiAnbieter("foto");
   if (!anbieter) return json({ fehler: "ki_aus" }, 503);
   if (kiPausiert()) return json({ fehler: "ki_fehler" }, 503);
 
@@ -44,9 +44,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { merkmale, verbrauch } = await analysiereKleidungsstueck({ base64: bild, mime });
+    const { merkmale, rueckfrage, verbrauch } = await analysiereKleidungsstueck({ base64: bild, mime });
     if (verbrauch.anbieter !== "demo") await verbrauchSpeichern(person.sb, person.userId, "foto", verbrauch);
-    return json({ merkmale, quelle: verbrauch.anbieter });
+    return json({ merkmale, rueckfrage, quelle: verbrauch.anbieter });
   } catch (e) {
     console.error("KI-Analyse fehlgeschlagen:", e);
     await fehlerSpeichern(person.sb, "server", { message: `KI-Analyse: ${e instanceof Error ? e.message : String(e)}`, stack: e instanceof Error ? e.stack : null, url: "/api/ki/analyse" });
