@@ -7,7 +7,8 @@
 import type { Kategorie, Kleidungsstueck, OutfitTeil, OutfitVorschlag, Profil, Slot } from "@/lib/typen";
 import { ALLGEMEINE_ART, ARTEN, artImNamen, ersteArtImText, findeArt } from "@/lib/arten";
 
-const ALLGEMEINE_ARTEN = new Set(Object.values(ALLGEMEINE_ART));
+// "bluse" und "blazer" sind schon genaue Arten, auch wenn sie allein in ihrer Kategorie stehen
+const ALLGEMEINE_ARTEN = new Set(Object.values(ALLGEMEINE_ART).filter((a) => a !== "bluse" && a !== "blazer"));
 import { heuteIso, tageZwischen } from "@/lib/datum";
 import { ANLASS_STILE, ANLASS_UNPASSENDE_STILE } from "@/lib/stile";
 import {
@@ -34,14 +35,20 @@ export type OutfitKontext = {
 
 export const SLOT_FUER_KATEGORIE: Record<Kategorie, Slot> = {
   oberteile: "oberteil",
+  blusen: "oberteil",
   hosen: "unterteil",
   roecke: "unterteil",
   kleider: "einteiler",
+  blazer: "jacke",
   jacken_maentel: "jacke",
   schuhe: "schuhe",
   taschen: "tasche",
   accessoires: "accessoire",
 };
+
+/** Alle Kategorien, die obenrum bzw. als Jacke getragen werden */
+const OBEN: Kategorie[] = ["oberteile", "blusen"];
+const JACKEN: Kategorie[] = ["jacken_maentel", "blazer"];
 
 /** Findet der Anlass drinnen statt (Party)? Dann ist das Wetter egal. */
 export function drinnen(k: Pick<OutfitKontext, "anlass">) {
@@ -89,8 +96,8 @@ function passtZumWetter(t: Kleidungsstueck, k: OutfitKontext) {
   if (drinnen(k)) return true; // Party: drinnen, Wetter egal
   const [min, max] = waermeBereich(k.temperatur);
   // Jacken dürfen wärmer sein, Oberteile werden notfalls geschichtet
-  const obergrenze = t.category === "jacken_maentel" ? 5 : max;
-  return t.warmth >= min - (t.category === "jacken_maentel" ? 0 : 1) && t.warmth <= obergrenze;
+  const obergrenze = JACKEN.includes(t.category) ? 5 : max;
+  return t.warmth >= min - (JACKEN.includes(t.category) ? 0 : 1) && t.warmth <= obergrenze;
 }
 
 function passtZumAnlass(t: Kleidungsstueck, anlass: string) {
@@ -110,7 +117,7 @@ function istNoGo(t: Kleidungsstueck, profil?: Pick<Profil, "disliked_colors"> | 
 }
 
 export function zaehleFortschritt(teile: Pick<Kleidungsstueck, "category">[]) {
-  const oberteile = teile.filter((t) => t.category === "oberteile").length;
+  const oberteile = teile.filter((t) => OBEN.includes(t.category)).length;
   const unterteile = teile.filter((t) => t.category === "hosen" || t.category === "roecke").length;
   const schuhe = teile.filter((t) => t.category === "schuhe").length;
   const kleider = teile.filter((t) => t.category === "kleider").length;
@@ -152,14 +159,14 @@ export function vorfiltern(
     return nurWetter.length ? nurWetter : inKat;
   };
   const ergebnis = [...streng];
-  const hat = (kat: Kategorie) => streng.some((t) => t.category === kat);
+  const hat = (...kats: Kategorie[]) => streng.some((t) => kats.includes(t.category));
   // Kleidung am Körper: gibt es streng gefiltert weder Oberteil + Unterteil noch ein Kleid, lockern
-  const koerperOk = (hat("oberteile") && (hat("hosen") || hat("roecke"))) || hat("kleider");
+  const koerperOk = (hat(...OBEN) && (hat("hosen") || hat("roecke"))) || hat("kleider");
   if (!koerperOk) {
-    for (const kat of ["oberteile", "hosen", "roecke", "kleider"] as Kategorie[]) if (!hat(kat)) ergebnis.push(...gelockert([kat]));
+    for (const kats of [OBEN, ["hosen"], ["roecke"], ["kleider"]] as Kategorie[][]) if (!hat(...kats)) ergebnis.push(...gelockert(kats));
   }
   if (!hat("schuhe")) ergebnis.push(...gelockert(["schuhe"]));
-  if (brauchtJacke(k) && !hat("jacken_maentel")) ergebnis.push(...gelockert(["jacken_maentel"]));
+  if (brauchtJacke(k) && !hat(...JACKEN)) ergebnis.push(...gelockert(JACKEN));
   return ergebnis;
 }
 
@@ -169,10 +176,10 @@ export function vorfiltern(
  */
 export function wasFehlt(teile: Kleidungsstueck[], k: OutfitKontext, profil?: Pick<Profil, "disliked_colors"> | null): string | null {
   const pool = vorfiltern(teile, k, profil);
-  const hat = (kat: Kategorie) => pool.some((t) => t.category === kat);
+  const hat = (...kats: Kategorie[]) => pool.some((t) => kats.includes(t.category));
   const fehlt: string[] = [];
-  if (!((hat("oberteile") && (hat("hosen") || hat("roecke"))) || hat("kleider"))) {
-    if (!hat("kleider") && !hat("oberteile")) fehlt.push("Oberteile");
+  if (!((hat(...OBEN) && (hat("hosen") || hat("roecke"))) || hat("kleider"))) {
+    if (!hat("kleider") && !hat(...OBEN)) fehlt.push("Oberteile");
     if (!hat("kleider") && !hat("hosen") && !hat("roecke")) fehlt.push("Hosen oder Röcke");
     if (!fehlt.length) fehlt.push("Kleidung");
   }
@@ -326,7 +333,7 @@ export function pruefeOutfit(
   if (drinnen(k)) for (let i = teile.length - 1; i >= 0; i--) if (teile[i].slot === "jacke") teile.splice(i, 1);
   if (brauchtJacke(k) && !belegteSlots.has("jacke")) {
     const jacken = alleTeile
-      .filter((t) => t.category === "jacken_maentel" && artPasstZumAnlass(t, k.anlass))
+      .filter((t) => JACKEN.includes(t.category) && artPasstZumAnlass(t, k.anlass))
       // Erst Regen, dann passend zu Stil und Anlass (z. B. Mantel statt Daunenjacke bei Elegant), dann Wärme
       .sort((a, b) => (k.regen ? Number(b.rain_ok) - Number(a.rain_ok) : 0) || punkte(b, k) - punkte(a, k) || b.warmth - a.warmth);
     if (jacken[0]) teile.push({ item_id: jacken[0].id, slot: "jacke" });
@@ -373,7 +380,7 @@ export function regelVorschlaege(
     return passend.length || nurPassend ? passend : alle;
   };
 
-  const oberteile = sortiert(["oberteile"]);
+  const oberteile = sortiert(OBEN);
   const unterteile = sortiert(["hosen", "roecke"]);
   // Kleider nur, wenn sie zum Stil/Anlass passen, sofern es passende Oberteile und Unterteile gibt
   // (sonst landet z. B. ein Blumenkleid in einem Business-Outfit)

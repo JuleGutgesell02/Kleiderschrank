@@ -158,7 +158,6 @@ export default function TeilDetails() {
             <Zeile label="Beschreibung" wert={teil.description || "–"} />
             <Zeile label="Jahreszeiten" wert={name(JAHRESZEITEN, teil.seasons)} />
             <Zeile label="Wärme" wert={WAERME[String(teil.warmth) as keyof typeof WAERME] ?? "–"} />
-            {teil.barcode && <Zeile label="Etikett-Code" wert={teil.barcode} />}
           </dl>
 
           <div className="mt-6 flex flex-col gap-3">

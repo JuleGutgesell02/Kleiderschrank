@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Meldung } from "@/components/AuthRahmen";
-import { BarcodeScanner } from "@/components/BarcodeScanner";
-import { IconBarcode, IconGalerie, IconKamera } from "@/components/Icons";
+import { AusschnittEditor } from "@/components/AusschnittEditor";
+import { IconGalerie, IconKamera } from "@/components/Icons";
 import { Laden } from "@/components/Laden";
 import { Seite } from "@/components/Seite";
 import { ErlaubnisDialog, kameraErlaubt, kameraErlauben } from "@/components/ErlaubnisDialog";
@@ -13,7 +13,7 @@ import { blobZuBase64, verkleinereFoto } from "@/lib/bild";
 import { artAbleiten, beschreibungMitArt } from "@/lib/arten";
 import type { Rueckfrage, RueckfrageOption } from "@/lib/ai/pruefung";
 import { daten } from "@/lib/daten";
-import { modellGeladen, stelleFrei } from "@/lib/freistellen";
+import { modellGeladen, stelleFrei, type Freigestellt } from "@/lib/freistellen";
 import { T } from "@/lib/texte/de";
 import type { Kategorie, TeilMerkmale } from "@/lib/typen";
 
@@ -32,7 +32,16 @@ const LEER: TeilMerkmale = {
   rain_ok: false,
 };
 
-type Aktion = "kamera" | "galerie" | "scannen";
+type Aktion = "kamera" | "galerie";
+
+/** Stand des Freistellens. `automatik` ist die Maske der Erkennung, `maske` die zuletzt verwendete (evtl. von Hand nachgebessert). */
+type Frei = {
+  status: "" | "laeuft" | "fertig" | "fehler";
+  url?: string;
+  blob?: Blob;
+  maske?: HTMLCanvasElement;
+  automatik?: HTMLCanvasElement;
+};
 
 type Schritt = "auswahl" | "analyse" | "pruefen" | "fertig";
 
@@ -45,23 +54,20 @@ export default function Hinzufuegen() {
   const [konfidenz, setKonfidenz] = useState<number | null>(null);
   const [rueckfrage, setRueckfrage] = useState<Rueckfrage | null>(null);
   const [hinweis, setHinweis] = useState<string | null>(null);
-  const [barcode, setBarcode] = useState<string | null>(null);
-  const [scannen, setScannen] = useState(false);
-  const [doppelt, setDoppelt] = useState(false);
   const [speichert, setSpeichert] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
-  const [frei, setFrei] = useState<{ status: "" | "laeuft" | "fertig" | "fehler"; url?: string; blob?: Blob }>({ status: "" });
+  const [frei, setFrei] = useState<Frei>({ status: "" });
+  const [nachbessern, setNachbessern] = useState(false);
   const [nutzeFrei, setNutzeFrei] = useState(true);
   const [erlaubnisFuer, setErlaubnisFuer] = useState<Aktion | null>(null);
   const [ersterDownload, setErsterDownload] = useState(false);
-  const freiArbeit = useRef<Promise<Blob | null> | null>(null);
+  const freiArbeit = useRef<Promise<Freigestellt | null> | null>(null);
   const kamera = useRef<HTMLInputElement>(null);
   const galerie = useRef<HTMLInputElement>(null);
 
   function ausfuehren(a: Aktion) {
     if (a === "kamera") kamera.current?.click();
-    else if (a === "galerie") galerie.current?.click();
-    else setScannen(true);
+    else galerie.current?.click();
   }
 
   /** Vor dem ersten Zugriff auf Kamera/Fotos erklären wir kurz, wofür. */
@@ -79,10 +85,22 @@ export default function Hinzufuegen() {
       return null;
     });
     freiArbeit.current = arbeit;
-    arbeit.then((blob) => {
+    arbeit.then((erg) => {
       if (freiArbeit.current !== arbeit) return; // inzwischen neues Foto
-      setFrei(blob ? { status: "fertig", blob, url: URL.createObjectURL(blob) } : { status: "fehler" });
+      setFrei(
+        erg
+          ? { status: "fertig", blob: erg.bild, url: URL.createObjectURL(erg.bild), maske: erg.maske, automatik: erg.maske }
+          : { status: "fehler" },
+      );
     });
+  }
+
+  /** Von Hand nachgebesserten Ausschnitt übernehmen */
+  function ausschnittUebernehmen({ bild, maske }: Freigestellt) {
+    if (frei.url) URL.revokeObjectURL(frei.url);
+    setFrei({ ...frei, status: "fertig", blob: bild, url: URL.createObjectURL(bild), maske });
+    setNutzeFrei(true);
+    setNachbessern(false);
   }
 
   async function fotoGewaehlt(datei?: File | null) {
@@ -143,13 +161,6 @@ export default function Hinzufuegen() {
     setRueckfrage(null);
   }
 
-  const codeErkannt = useCallback(async (code: string) => {
-    setScannen(false);
-    setBarcode(code);
-    const teile = await daten.teile();
-    setDoppelt(teile.some((t) => t.barcode === code));
-  }, []);
-
   async function speichern() {
     if (!foto) return;
     if (!pflichtfelderOk(merkmale)) return setFehler(T.hinzufuegen.pflicht);
@@ -157,13 +168,12 @@ export default function Hinzufuegen() {
     setFehler(null);
     try {
       // Läuft das Freistellen noch, kurz darauf warten
-      const freiBlob = nutzeFrei ? (frei.blob ?? (frei.status === "laeuft" ? await freiArbeit.current : null)) : null;
+      const freiBlob = nutzeFrei ? (frei.blob ?? (frei.status === "laeuft" ? (await freiArbeit.current)?.bild : null)) : null;
       await daten.teilAnlegen(
         {
           ...merkmale,
           subcategory: artAbleiten(kiVorschlag ?? LEER, merkmale),
           name: merkmale.name.trim() || "Neues Teil",
-          barcode,
           ai_confidence: konfidenz,
           user_edited: !kiVorschlag || JSON.stringify(kiVorschlag) !== JSON.stringify(merkmale),
         },
@@ -189,8 +199,6 @@ export default function Hinzufuegen() {
     setKiVorschlag(null);
     setKonfidenz(null);
     setRueckfrage(null);
-    setBarcode(null);
-    setDoppelt(false);
     setHinweis(null);
     setSchritt("auswahl");
   }
@@ -202,36 +210,16 @@ export default function Hinzufuegen() {
 
       {schritt === "auswahl" && (
         <div className="flex flex-col gap-5">
-          {scannen ? (
-            <section className="karte flex flex-col gap-3 p-4">
-              <BarcodeScanner onErkannt={codeErkannt} onAbbrechen={() => setScannen(false)} />
-            </section>
-          ) : (
-            <>
-              {barcode && (
-                <>
-                  <Meldung art="info">{T.hinzufuegen.codeGespeichert}</Meldung>
-                  {doppelt && <Meldung art="fehler">{T.hinzufuegen.doppelt}</Meldung>}
-                </>
-              )}
-              <div className="grid grid-cols-2 gap-3">
-                <button className="karte flex aspect-[3/4] flex-col items-center justify-center gap-3 px-2 text-center text-mauve" onClick={() => starte("kamera")}>
-                  <IconKamera width={36} height={36} />
-                  <span className="text-kirsche">{T.hinzufuegen.kamera}</span>
-                </button>
-                <button className="karte flex aspect-[3/4] flex-col items-center justify-center gap-3 px-2 text-center text-mauve" onClick={() => starte("galerie")}>
-                  <IconGalerie width={36} height={36} />
-                  <span className="text-kirsche">{T.hinzufuegen.galerie}</span>
-                </button>
-              </div>
-              {!barcode && (
-                <button className="karte flex items-center justify-center gap-3 p-4 text-mauve" onClick={() => starte("scannen")}>
-                  <IconBarcode />
-                  <span className="text-kirsche">{T.hinzufuegen.scannen}</span>
-                </button>
-              )}
-            </>
-          )}
+          <div className="grid grid-cols-2 gap-3">
+            <button className="karte flex aspect-[3/4] flex-col items-center justify-center gap-3 px-2 text-center text-mauve" onClick={() => starte("kamera")}>
+              <IconKamera width={36} height={36} />
+              <span className="text-kirsche">{T.hinzufuegen.kamera}</span>
+            </button>
+            <button className="karte flex aspect-[3/4] flex-col items-center justify-center gap-3 px-2 text-center text-mauve" onClick={() => starte("galerie")}>
+              <IconGalerie width={36} height={36} />
+              <span className="text-kirsche">{T.hinzufuegen.galerie}</span>
+            </button>
+          </div>
           {fehler && <Meldung art="fehler">{fehler}</Meldung>}
           <section className="karte p-4">
             <h2 className="mb-2 text-[20px]">{T.hinzufuegen.tipps}</h2>
@@ -269,8 +257,14 @@ export default function Hinzufuegen() {
                 {ersterDownload && <><br />{T.hinzufuegen.freistellenErstes}</>}
               </p>
             )}
+            {frei.status === "fehler" && <p className="beschriftung text-center">{T.hinzufuegen.freistellenFehler}</p>}
+            {(frei.status === "fertig" || frei.status === "fehler") && (
+              <button type="button" className="knopf-zweit" onClick={() => setNachbessern(true)}>
+                {frei.status === "fertig" ? T.hinzufuegen.nachbessern : T.hinzufuegen.selbstAusschneiden}
+              </button>
+            )}
             {frei.status === "fertig" && (
-              <button className="knopf-text text-sm" onClick={() => setNutzeFrei(!nutzeFrei)}>
+              <button type="button" className="knopf-text py-2 text-sm" onClick={() => setNutzeFrei(!nutzeFrei)}>
                 {nutzeFrei ? T.hinzufuegen.originalNutzen : T.hinzufuegen.freigestelltNutzen}
               </button>
             )}
@@ -296,18 +290,6 @@ export default function Hinzufuegen() {
           )}
 
           <TeilFormular wert={merkmale} onChange={setMerkmale} />
-
-          {barcode && (
-            <section className="karte flex items-center justify-between gap-2 p-4">
-              <div className="flex min-w-0 items-center gap-2">
-                <IconBarcode />
-                <code className="truncate text-sm">{barcode}</code>
-              </div>
-              <button className="knopf-text text-sm" onClick={() => { setBarcode(null); setDoppelt(false); }}>
-                Entfernen
-              </button>
-            </section>
-          )}
 
           {fehler && <Meldung art="fehler">{fehler}</Meldung>}
           <div className="sticky bottom-24 flex gap-3">
@@ -337,6 +319,15 @@ export default function Hinzufuegen() {
             </button>
           </div>
         </div>
+      )}
+      {nachbessern && foto && (
+        <AusschnittEditor
+          foto={foto}
+          maske={frei.maske ?? null}
+          automatik={frei.automatik ?? null}
+          onAbbrechen={() => setNachbessern(false)}
+          onFertig={ausschnittUebernehmen}
+        />
       )}
       <ErlaubnisDialog
         offen={erlaubnisFuer !== null}

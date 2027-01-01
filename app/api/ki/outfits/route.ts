@@ -6,6 +6,7 @@ import { kiAnbieter, kiPausiert, schlageOutfitsVor } from "@/lib/ai";
 import { anfragendePerson, json } from "@/lib/ai/anfrage";
 import { fehlerSpeichern } from "@/lib/fehlerlog";
 import { feedbackAlsOutfits } from "@/lib/outfit/feedback";
+import { mitNeuerKategorie } from "@/lib/arten";
 import { limitErreicht, verbrauchSpeichern } from "@/lib/ai/limits";
 import { KiFehler } from "@/lib/ai/typen";
 import { artPasstZumAnlass, farbregelOk, outfitMoeglich, wasFehlt, regelVorschlaege, verlaufSchluessel, waehleNeue, type OutfitKontext } from "@/lib/outfit/regeln";
@@ -83,7 +84,7 @@ export async function POST(req: Request) {
     sb.from("outfit_feedback").select("item_ids, rating").order("created_at", { ascending: false }).limit(80),
   ]);
   if (teileRes.error) return json({ fehler: "datenbank" }, 500);
-  const teile = (teileRes.data ?? []) as Kleidungsstueck[];
+  const teile = ((teileRes.data ?? []) as Kleidungsstueck[]).map(mitNeuerKategorie);
   const profil = (profilRes.data ?? null) as Profil | null;
   const gespeichert = ((gespeichertRes.data ?? []) as { outfit_items: OutfitTeil[] | null }[])
     .map((o) => o.outfit_items ?? [])

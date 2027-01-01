@@ -22,7 +22,7 @@ export const ARTEN: Record<string, Art> = {
   top: { label: "Top", kategorie: "oberteile", merkmal: "ärmellos, Träger oder sehr kurz geschnitten (Crop-Top)", synonyme: ["tanktop", "tank_top", "crop_top", "croptop", "traegertop", "spaghettitop", "body", "glitzertop", "paillettentop", "satintop", "seidentop", "spitzentop", "neckholder", "neckholdertop", "bandeau", "bandeautop", "bustier", "korsage", "korsett", "corsage", "schulterfreies_top", "off_shoulder", "one_shoulder", "traegershirt", "camisole", "cami", "croptop_shirt", "partytop", "tube_top"] },
   sportshirt: { label: "Sport-Shirt", kategorie: "oberteile", merkmal: "Funktionsstoff zum Sport, glatt und dünn, oft mit Mesh-Einsätzen oder Logo", synonyme: ["funktionsshirt", "laufshirt", "trainingsshirt", "trikot", "fitnessshirt", "gym_shirt", "sport_shirt"] },
   sporttop: { label: "Sport-Top / Sport-BH", kategorie: "oberteile", merkmal: "eng anliegendes, elastisches Top oder Bustier zum Sport", synonyme: ["sport_bh", "sportbh", "sports_bra", "fitnesstop", "yogatop", "lauftop", "sport_top"] },
-  bluse: { label: "Bluse", kategorie: "oberteile", merkmal: "leichter, gewebter, oft fließender Stoff; Knopfleiste, Schleife oder Schlupfform", synonyme: ["tunika", "seidenbluse", "satinbluse", "rueschenbluse", "chiffonbluse", "schluppenbluse", "kurzarmbluse", "blusenshirt", "blouse"] },
+  bluse: { label: "Bluse", kategorie: "blusen", merkmal: "leichter, gewebter, oft fließender Stoff; Knopfleiste, Schleife oder Schlupfform", synonyme: ["tunika", "seidenbluse", "satinbluse", "rueschenbluse", "chiffonbluse", "schluppenbluse", "kurzarmbluse", "blusenshirt", "blouse"] },
   hemd: { label: "Hemd", kategorie: "oberteile", merkmal: "fester gewebter Stoff, Hemdkragen und durchgehende Knopfleiste", synonyme: ["oberhemd", "flanellhemd", "jeanshemd", "karohemd", "holzfaellerhemd", "leinenhemd", "businesshemd", "overshirt", "hemdjacke", "shirt_jacket", "button_down"] },
   poloshirt: { label: "Poloshirt", kategorie: "oberteile", merkmal: "Polokragen und kurze Knopfleiste am Hals", synonyme: ["polo", "polohemd"] },
   pullover: { label: "Pullover", kategorie: "oberteile", merkmal: "gestrickt oder dicker Stoff, lange Ärmel, vorne geschlossen, normaler runder oder V-Ausschnitt", synonyme: ["pulli", "strickpullover", "sweater", "wollpullover", "kaschmirpullover", "grobstrickpullover", "feinstrickpullover", "strickpulli", "v_ausschnitt_pullover", "knit", "jumper"] },
@@ -64,7 +64,7 @@ export const ARTEN: Record<string, Art> = {
   kleid: { label: "Kleid", kategorie: "kleider", merkmal: "allgemein, wenn die genaue Art unsicher ist" },
 
   // Jacken & Mäntel
-  blazer: { label: "Blazer", kategorie: "jacken_maentel", merkmal: "Sakko-Schnitt mit Reverskragen, gewebter Stoff", synonyme: ["sakko", "jackett", "oversize_blazer", "oversized_blazer", "anzugjacke", "kostuemjacke"] },
+  blazer: { label: "Blazer", kategorie: "blazer", merkmal: "Sakko-Schnitt mit Reverskragen, gewebter Stoff", synonyme: ["sakko", "jackett", "oversize_blazer", "oversized_blazer", "anzugjacke", "kostuemjacke"] },
   jeansjacke: { label: "Jeansjacke", kategorie: "jacken_maentel", merkmal: "Jacke aus Denim", synonyme: ["denimjacke", "denim_jacket", "jeansweste"] },
   lederjacke: { label: "Lederjacke", kategorie: "jacken_maentel", merkmal: "Leder oder Lederoptik, oft Bikerschnitt mit Reißverschlüssen", synonyme: ["bikerjacke", "kunstlederjacke", "lederblouson", "fliegerjacke", "bomberjacke_leder", "motorradjacke"] },
   winterjacke: { label: "Winterjacke", kategorie: "jacken_maentel", merkmal: "dick gefüttert oder wattiert, oft Kapuze mit Fell", synonyme: ["parka", "parkas", "wintermantel_kurz", "teddyjacke", "fellgefuettert", "skijacke", "outdoorjacke"] },
@@ -110,14 +110,34 @@ export const ARTEN: Record<string, Art> = {
 /** Allgemeine Art je Kategorie (für unsichere Fälle). */
 export const ALLGEMEINE_ART: Record<Kategorie, string> = {
   oberteile: "oberteil",
+  blusen: "bluse",
   hosen: "hose",
   roecke: "rock",
   kleider: "kleid",
+  blazer: "blazer",
   jacken_maentel: "jacke",
   schuhe: "schuhe",
   taschen: "tasche",
   accessoires: "accessoire",
 };
+
+// Blusen und Blazer waren früher Teil einer größeren Kategorie. Beides gilt als verwandt:
+// Nennt die KI z. B. "oberteile" zur Art "bluse", ist das kein Widerspruch.
+const FRUEHERE_KATEGORIE: Partial<Record<Kategorie, Kategorie>> = { blusen: "oberteile", blazer: "jacken_maentel" };
+
+export function kategorienVerwandt(a: Kategorie, b: Kategorie) {
+  return (FRUEHERE_KATEGORIE[a] ?? a) === (FRUEHERE_KATEGORIE[b] ?? b);
+}
+
+/**
+ * Teile von früher einsortieren: Eine Bluse unter "Oberteile" gehört jetzt zu "Blusen", ein Blazer unter
+ * "Jacken & Mäntel" zu "Blazer". Gespeichert wird die neue Kategorie erst beim nächsten Bearbeiten.
+ */
+export function mitNeuerKategorie<T extends { category: Kategorie; subcategory: string | null }>(t: T): T {
+  const art = findeArt(t.subcategory);
+  const neu = art ? ARTEN[art].kategorie : null;
+  return neu && neu !== t.category && FRUEHERE_KATEGORIE[neu] === t.category ? { ...t, category: neu } : t;
+}
 
 /** Klein, ohne Umlaute, Leer- und Bindestriche als "_" (wie die Schlüssel oben). */
 export function artSchluessel(s: unknown): string {

@@ -10,7 +10,6 @@ import { lokaleDaten } from "./lokal";
 import { supabaseDaten } from "./supabase";
 
 export type NeuesTeil = TeilMerkmale & {
-  barcode: string | null;
   ai_confidence: number | null;
   user_edited: boolean;
 };

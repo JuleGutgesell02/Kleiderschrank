@@ -38,9 +38,6 @@ export const IconKamera = (p: SVGProps<SVGSVGElement>) => (
 export const IconGalerie = (p: SVGProps<SVGSVGElement>) => (
   <svg {...basis(p)}><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="9" cy="9" r="1.5" /><path d="m20 15-4.5-4.5L6 20" /></svg>
 );
-export const IconBarcode = (p: SVGProps<SVGSVGElement>) => (
-  <svg {...basis(p)}><path d="M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12" /></svg>
-);
 export const IconZurueck = (p: SVGProps<SVGSVGElement>) => (
   <svg {...basis(p)}><path d="M15 5l-7 7 7 7" /></svg>
 );

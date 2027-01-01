@@ -250,7 +250,7 @@ Wir brauchen vier Tabellen in der Datenbank: **profiles** (Nutzerprofil), **clot
 | category | Auswahl | Hauptkategorie (8 feste Werte) | hosen |
 | subcategory | Text | Genauere Art | jeans |
 | colors | Liste | Hauptfarbe zuerst | hellblau |
-| pattern | Auswahl | uni, gestreift, kariert, geblumt, gemustert | uni |
+| pattern | Auswahl | uni, gestreift, kariert, geblumt, gepunktet, gemustert | uni |
 | material | Text | Geschätztes Material | denim |
 | styles | Liste | Stile | casual, streetwear |
 | occasions | Liste | Passende Anlässe | uni, freizeit |
@@ -262,7 +262,7 @@ Wir brauchen vier Tabellen in der Datenbank: **profiles** (Nutzerprofil), **clot
 | is\_favorite | Ja/Nein | Lieblingsteil | nein |
 | created\_at | Datum | Hinzugefügt am | 2026-11-27 |
 
-Die 8 festen Kategorien sind: oberteile, hosen, roecke, kleider, jacken\_maentel, schuhe, taschen, accessoires. Das Feld **warmth** ist der Trick fürs Wetter: Bei 15 °C suchen wir z. B. Teile mit Wärmegrad 2–4.
+Die 10 festen Kategorien sind: oberteile, blusen, hosen, roecke, kleider, blazer, jacken\_maentel, schuhe, taschen, accessoires. Das Feld **warmth** ist der Trick fürs Wetter: Bei 15 °C suchen wir z. B. Teile mit Wärmegrad 2–4.
 
 ### outfits und outfit\_items: gespeicherte Kombinationen
 

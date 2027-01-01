@@ -3,6 +3,7 @@
 // Gedacht zum Ausprobieren der Oberfläche, bevor Supabase eingerichtet ist.
 
 import { blobZuDataUrl, verkleinereFoto } from "@/lib/bild";
+import { mitNeuerKategorie } from "@/lib/arten";
 import type { GespeichertesOutfit, Kleidungsstueck, OutfitFeedback, Profil } from "@/lib/typen";
 import { heuteIso } from "@/lib/datum";
 import type { Datenspeicher } from "./index";
@@ -43,7 +44,7 @@ function schreiben(s: Speicher) {
   localStorage.setItem(SCHLUESSEL, JSON.stringify(s));
 }
 
-const mitBild = (t: Kleidungsstueck): Kleidungsstueck => ({ ...t, bild_url: localStorage.getItem(BILD(t.id)) ?? "" });
+const mitBild = (t: Kleidungsstueck): Kleidungsstueck => ({ ...mitNeuerKategorie(t), bild_url: localStorage.getItem(BILD(t.id)) ?? "" });
 
 export const lokaleDaten: Datenspeicher = {
   modus: "demo",

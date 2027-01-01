@@ -1,6 +1,7 @@
 "use client";
 import { FOTO_BUCKET } from "@/lib/supabase/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { mitNeuerKategorie } from "@/lib/arten";
 import type { GespeichertesOutfit, Kleidungsstueck, OutfitFeedback, OutfitTeil, Profil } from "@/lib/typen";
 import type { Datenspeicher } from "./index";
 
@@ -23,7 +24,7 @@ async function bildUrls(pfade: string[]): Promise<Map<string, string>> {
 
 async function mitBildern(teile: Kleidungsstueck[]) {
   const urls = await bildUrls(teile.map((t) => t.image_path));
-  return teile.map((t) => ({ ...t, bild_url: urls.get(t.image_path) }));
+  return teile.map((t) => ({ ...mitNeuerKategorie(t), bild_url: urls.get(t.image_path) }));
 }
 
 function pruefe<T>(res: { data: T; error: { message: string } | null }): T {

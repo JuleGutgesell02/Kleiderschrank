@@ -62,7 +62,7 @@ describe("Genauere Art ohne eigenes Feld", () => {
   it("bleibt gleich, wenn nichts zur Art geändert wird", () => {
     expect(artAbleiten(alt, { ...alt, name: "Rotes Langarmshirt" })).toBe("langarmshirt");
     expect(artAbleiten(alt, { ...alt, name: "Lieblingsteil" })).toBe("langarmshirt");
-    const bluse = { ...alt, name: "Bluse", subcategory: "bluse", description: "Weiße Bluse" };
+    const bluse = { ...alt, name: "Bluse", category: "blusen" as const, subcategory: "bluse", description: "Weiße Bluse" };
     expect(artAbleiten(bluse, { ...bluse, description: "Weiße Bluse, passt gut unter Pullover" })).toBe("bluse");
   });
   it("folgt einer Korrektur in Name oder Beschreibung", () => {
