@@ -24,11 +24,13 @@ Du beschreibst nur, was auf dem Foto wirklich zu sehen ist, und erfindest keine 
 Antworte ausschließlich mit einem JSON-Objekt, ohne weiteren Text.`;
 
 // Wo am Körper wird das Teil getragen? Daraus folgt die Kategorie.
-const KATEGORIE_HILFE = `- oberteile: Oberkörper, Ärmel oder Träger, endet an der Hüfte (Shirts, Blusen, Hemden, Pullover, Hoodies, Cardigans, Strickjacken)
+const KATEGORIE_HILFE = `- oberteile: Oberkörper, Ärmel oder Träger, endet an der Hüfte (Shirts, Hemden, Pullover, Hoodies, Cardigans, Strickjacken), aber keine Blusen
+- blusen: wie ein Oberteil, aber leichter, gewebter, oft fließender Stoff (Blusen und Tuniken). Ein fester Stoff mit Hemdkragen ist ein Hemd und gehört zu oberteile
 - hosen: Beine, zwei getrennte Hosenbeine (auch Shorts und Leggings)
 - roecke: ab der Taille, ein Stück Stoff ohne Hosenbeine, kein Oberteil dran
 - kleider: Oberkörper und Rock in einem Stück, oder Jumpsuit
-- jacken_maentel: wird über anderer Kleidung getragen, vorne zu öffnen, fester Stoff (Blazer, Jacken, Mäntel, Westen)
+- blazer: Sakko-Schnitt mit Reverskragen, vorne zu öffnen, aus gewebtem Stoff
+- jacken_maentel: wird über anderer Kleidung getragen, vorne zu öffnen, fester Stoff (Jacken, Mäntel, Westen), aber keine Blazer
 - schuhe: an den Füßen
 - taschen: zum Tragen von Sachen (Handtasche, Rucksack, Clutch)
 - accessoires: Kopf, Hals, Gürtel oder Schmuck`;
@@ -59,7 +61,7 @@ ${KATEGORIE_HILFE}
 4. Wähle dann die Art ("subcategory") NUR aus der Liste deiner Kategorie. Nimm die Art, deren Merkmale auf dem Foto wirklich zu sehen sind:
 ${ARTEN_HILFE}
    Ähnliche Arten unterscheidest du an ihren Merkmalen (z. B. Strick oder Jersey, Kapuze oder nicht, offen oder geschlossen, Länge).
-   Bist du dir zwischen zwei Arten unsicher, nimm die allgemeine Art deiner Kategorie (oberteil, hose, rock, kleid, jacke, schuhe, tasche oder accessoire). Lieber allgemein als falsch.
+   Bist du dir zwischen zwei Arten unsicher, nimm die allgemeine Art deiner Kategorie (oberteil, bluse, hose, rock, kleid, blazer, jacke, schuhe, tasche oder accessoire). Lieber allgemein als falsch.
 5. Prüfe: Passen Kategorie und Art zu deinen Antworten auf die Kontrollfragen? Ein Teil mit Hosenbeinen ist kein Rock. Ein Teil ohne Ärmel ist kein Langarmshirt. Ein festes Teil mit durchgehendem Verschluss ist kein T-Shirt.
 6. Der Name besteht aus Farbe und Art, höchstens 4 Wörter. Er muss zur gewählten Art passen und darf keine andere Art nennen.
 

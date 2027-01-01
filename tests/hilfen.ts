@@ -16,7 +16,6 @@ export function teil(t: Partial<Kleidungsstueck> & Pick<Kleidungsstueck, "catego
     warmth: 3,
     rain_ok: false,
     image_path: "x.jpg",
-    barcode: null,
     ai_confidence: null,
     user_edited: false,
     is_favorite: false,

@@ -50,7 +50,8 @@ export type Kleidungsstueck = TeilMerkmale & {
   user_id?: string;
   image_path: string;
   image_cutout_path?: string | null;
-  barcode: string | null;
+  /** Früher gescannter Code. Das Scannen gibt es nicht mehr, alte Nummern bleiben nur in der Datenbank. */
+  barcode?: string | null;
   ai_confidence: number | null;
   user_edited: boolean;
   is_favorite: boolean;

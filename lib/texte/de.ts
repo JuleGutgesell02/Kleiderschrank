@@ -3,9 +3,11 @@
 
 export const KATEGORIEN = {
   oberteile: "Oberteile",
+  blusen: "Blusen",
   hosen: "Hosen",
   roecke: "Röcke",
   kleider: "Kleider",
+  blazer: "Blazer",
   jacken_maentel: "Jacken & Mäntel",
   schuhe: "Schuhe",
   taschen: "Taschen",
@@ -18,6 +20,7 @@ export const MUSTER = {
   gestreift: "Gestreift",
   kariert: "Kariert",
   geblumt: "Geblümt",
+  gepunktet: "Gepunktet",
   gemustert: "Gemustert",
 } as const;
 export type Muster = keyof typeof MUSTER;
@@ -76,14 +79,16 @@ export type Laenge = keyof typeof LAENGEN;
 /** Was "kurz / mittel / lang" je Kategorie bedeutet (für Formular und KI). Fehlt eine Kategorie, gibt es keine Länge. */
 export const LAENGEN_JE_KATEGORIE: Partial<Record<Kategorie, Record<Laenge, string>>> = {
   oberteile: { kurz: "Kurz (cropped)", mittel: "Hüftlang", lang: "Lang (über die Hüfte)" },
+  blusen: { kurz: "Kurz (cropped)", mittel: "Hüftlang", lang: "Lang (über die Hüfte)" },
   hosen: { kurz: "Kurz (Shorts)", mittel: "7/8", lang: "Lang" },
   roecke: { kurz: "Mini", mittel: "Midi", lang: "Maxi" },
   kleider: { kurz: "Mini", mittel: "Midi", lang: "Maxi" },
+  blazer: { kurz: "Kurz (bis Taille)", mittel: "Hüftlang", lang: "Lang (über die Hüfte)" },
   jacken_maentel: { kurz: "Kurz (bis Taille)", mittel: "Hüftlang", lang: "Lang (Oberschenkel oder länger)" },
 };
 
 /** Kategorien, bei denen eine Passform Sinn ergibt */
-export const MIT_PASSFORM: Kategorie[] = ["oberteile", "hosen", "roecke", "kleider", "jacken_maentel"];
+export const MIT_PASSFORM: Kategorie[] = ["oberteile", "blusen", "hosen", "roecke", "kleider", "blazer", "jacken_maentel"];
 
 export const JAHRESZEITEN = {
   fruehling: "Frühling",
@@ -260,13 +265,14 @@ export const T = {
     titel: "Teil hinzufügen",
     kamera: "Foto aufnehmen",
     galerie: "Aus Galerie wählen",
-    scannen: "Etikett oder QR-Code scannen",
-    codeGespeichert: "Code gespeichert. Mach jetzt noch ein Foto vom Teil, damit es in deinem Schrank zu sehen ist.",
     freistellen: "Hintergrund wird entfernt …",
     freistellenErstes: "Beim ersten Mal lädt dein Handy dafür einmalig ein kleines Programm (ca. 20 MB).",
     freigestellt: "Hintergrund entfernt",
     originalNutzen: "Original verwenden",
     freigestelltNutzen: "Freigestellt verwenden",
+    nachbessern: "Ausschnitt nachbessern",
+    selbstAusschneiden: "Hintergrund selbst entfernen",
+    freistellenFehler: "Der Hintergrund konnte nicht automatisch entfernt werden.",
     pflicht: "Bitte fülle alle Pflichtfelder (*) aus: Kategorie, mindestens eine Farbe und Wärme.",
     tipps: "Tipps für gute Fotos",
     tippListe: [
@@ -281,15 +287,24 @@ export const T = {
     rueckfrage: "Ich bin mir nicht sicher. Was ist das für ein Teil?",
     rueckfrageAndere: "Etwas anderes",
     unsicher: "Ich bin mir bei diesem Teil nicht sicher. Bitte prüfe Kategorie, Name und Beschreibung.",
-    barcode: "Etikett",
-    barcodeHinweis: "Barcode oder QR-Code vom Etikett. Wird nur gespeichert, z. B. um doppelte Teile zu erkennen.",
     gespeichert: "Gespeichert! Noch ein Teil?",
     nochEins: "Noch ein Teil",
     zumSchrank: "Zum Schrank",
     fehlerKi: "Die KI konnte das Foto gerade nicht auswerten. Du kannst die Angaben selbst ausfüllen.",
     ohneKi: "Die automatische Erkennung ist gerade ausgeschaltet. Bitte fülle die Angaben selbst aus.",
     limit: "Für heute ist das Foto-Limit erreicht. Du kannst die Angaben selbst ausfüllen oder morgen weitermachen.",
-    doppelt: "Achtung: Ein Teil mit diesem Code ist schon in deinem Schrank.",
+  },
+
+  ausschnitt: {
+    titel: "Ausschnitt nachbessern",
+    hinweis: "Male mit dem Finger über das Foto. Rosa Stellen sind entfernt. Mit zwei Fingern zoomst du.",
+    entfernen: "Entfernen",
+    zurueckholen: "Zurückholen",
+    pinsel: "Pinselgröße",
+    rueckgaengig: "Rückgängig",
+    zuruecksetzen: "Von vorn",
+    uebernehmen: "Übernehmen",
+    leer: "Es ist fast nichts mehr vom Teil übrig. Hole erst etwas zurück.",
   },
 
   outfit: {

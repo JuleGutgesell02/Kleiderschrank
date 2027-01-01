@@ -122,6 +122,8 @@ Für 👍/👎, „Heute getragen“, Planen, Passform/Länge und Fehlerberichte
 
 **Neu (29.12.2026): Beschreibung je Teil.** Bitte auch die Datei `supabase/migrations/20261229120000_beschreibung.sql` genauso ausführen, **bevor** der Pull Request gemergt wird. Sie ergänzt das Feld „Beschreibung“. Ohne sie schlägt das Speichern neuer Teile fehl.
 
+**Neu (1.1.2027): Blusen, Blazer, Gepunktet.** Bitte auch die Datei `supabase/migrations/20270101120000_blazer_blusen_gepunktet.sql` genauso ausführen, **bevor** der Pull Request gemergt wird. Ohne sie lassen sich Blusen, Blazer und gepunktete Teile nicht speichern.
+
 **Fehlerberichte ansehen:** Supabase → **Table Editor** → `error_logs`. `source = browser` heißt: Fehler im Handy/Browser, `server` heißt: Fehler bei der KI-Anfrage.
 
 ---

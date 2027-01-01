@@ -12,7 +12,7 @@ describe("Erkennung: Art und Kategorie passen zusammen", () => {
     ["T-Shirt", "t-shirt", "oberteile"],
     ["Langarmshirt", "langarmshirt", "oberteile"],
     ["Top", "top", "oberteile"],
-    ["Bluse", "bluse", "oberteile"],
+    ["Bluse", "bluse", "blusen"],
     ["Hemd", "hemd", "oberteile"],
     ["Pullover", "pullover", "oberteile"],
     ["Rollkragenpullover", "rollkragenpullover", "oberteile"],
@@ -26,7 +26,7 @@ describe("Erkennung: Art und Kategorie passen zusammen", () => {
     ["Jogginghose", "jogginghose", "hosen"],
     ["Rock", "rock", "roecke"],
     ["Kleid", "kleid", "kleider"],
-    ["Blazer", "blazer", "jacken_maentel"],
+    ["Blazer", "blazer", "blazer"],
     ["Lederjacke", "lederjacke", "jacken_maentel"],
     ["Winterjacke", "winterjacke", "jacken_maentel"],
     ["Mantel", "mantel", "jacken_maentel"],
@@ -53,7 +53,7 @@ describe("Erkennung: Art und Kategorie passen zusammen", () => {
   });
 
   it("versteht andere Schreibweisen", () => {
-    expect(bereinigeMerkmale({ ...basis, category: "Jacken & Mäntel", subcategory: "Sakko" }).category).toBe("jacken_maentel");
+    expect(bereinigeMerkmale({ ...basis, category: "Jacken & Mäntel", subcategory: "Sakko" }).category).toBe("blazer");
     expect(bereinigeMerkmale({ ...basis, category: "Jacken / Mäntel", subcategory: "" }).category).toBe("jacken_maentel");
     expect(bereinigeMerkmale({ ...basis, subcategory: "Longsleeve" }).subcategory).toBe("langarmshirt");
     expect(bereinigeMerkmale({ ...basis, subcategory: "Chelsea Boots" }).category).toBe("schuhe");

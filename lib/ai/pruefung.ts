@@ -1,6 +1,6 @@
 // Prüft, ob die Foto-Erkennung in sich stimmig ist. Passt etwas nicht zusammen, schaut die KI
 // noch einmal hin. Bleibt es unklar, fragt die App die Person, statt still zu raten.
-import { ALLGEMEINE_ART, ARTEN, artImNamen, ersteArtImText, findeArt } from "@/lib/arten";
+import { ALLGEMEINE_ART, ARTEN, artImNamen, ersteArtImText, findeArt, kategorienVerwandt } from "@/lib/arten";
 import { bereinigeMerkmale, findeKategorie, nameAusArt, type BereinigteMerkmale } from "@/lib/ai/validierung";
 import { KATEGORIEN, type Kategorie } from "@/lib/texte/de";
 
@@ -29,9 +29,9 @@ export function widersprueche(roh: Roh): string[] {
   if (!kat) return g;
   const label = art ? ARTEN[art].label : KATEGORIEN[kat];
 
-  if (art && kiKat && kiKat !== kat) g.push(`Kategorie "${KATEGORIEN[kiKat]}" und Art "${label}" passen nicht zusammen.`);
+  if (art && kiKat && !kategorienVerwandt(kiKat, kat)) g.push(`Kategorie "${KATEGORIEN[kiKat]}" und Art "${label}" passen nicht zusammen.`);
   const imNamen = artImNamen(String(roh.name ?? ""));
-  if (imNamen && ARTEN[imNamen].kategorie !== kat) g.push(`Der Name nennt "${ARTEN[imNamen].label}", die Art ist aber "${label}".`);
+  if (imNamen && !kategorienVerwandt(ARTEN[imNamen].kategorie, kat)) g.push(`Der Name nennt "${ARTEN[imNamen].label}", die Art ist aber "${label}".`);
 
   const beine = antwort(roh.hosenbeine);
   if (beine === "ja" && (kat === "roecke" || (kat === "kleider" && art !== "jumpsuit"))) g.push(`Zwei Hosenbeine gesehen, aber "${label}" gewählt.`);
@@ -65,7 +65,7 @@ function optionenAus(antworten: { roh: Roh; m: BereinigteMerkmale }[], farben: s
   for (const { m } of neuesteZuerst) dazu(findeArt(m.subcategory), m);
   for (const { roh, m } of neuesteZuerst) {
     const kiKat = findeKategorie(roh.category);
-    if (kiKat && kiKat !== m.category) dazu(ALLGEMEINE_ART[kiKat]);
+    if (kiKat && (!m.category || !kategorienVerwandt(kiKat, m.category))) dazu(ALLGEMEINE_ART[kiKat]);
   }
   for (const { roh } of neuesteZuerst) dazu(findeArt(roh.alternative));
   return optionen;

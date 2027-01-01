@@ -55,12 +55,16 @@ export function nameAusArt(art: string, farben: string[]) {
 const KATEGORIE_SYNONYME: Record<string, Kategorie> = {
   oberteil: "oberteile",
   oberteile: "oberteile",
+  bluse: "blusen",
+  blusen: "blusen",
   hose: "hosen",
   hosen: "hosen",
   rock: "roecke",
   roecke: "roecke",
   kleid: "kleider",
   kleider: "kleider",
+  blazer: "blazer",
+  sakko: "blazer",
   jacke: "jacken_maentel",
   jacken: "jacken_maentel",
   mantel: "jacken_maentel",
@@ -79,6 +83,11 @@ const KATEGORIE_SYNONYME: Record<string, Kategorie> = {
 export function findeKategorie(wert: unknown): Kategorie | "" {
   const n = normal(wert);
   return n in KATEGORIEN ? (n as Kategorie) : (KATEGORIE_SYNONYME[n.replace(/[^a-z]/g, "")] ?? "");
+}
+
+/** Muster aus der KI-Antwort. "Punkte" oder "Polka Dots" heißen bei uns "gepunktet". */
+function findeMuster(wert: unknown): Muster {
+  return /punkt|polka|dots|tupfen/.test(normal(wert)) ? "gepunktet" : auswahl<Muster>(wert, MUSTER, "uni");
 }
 
 /** Merkmale + Sicherheit der KI. category ist "" (leer), wenn die Kategorie unklar ist. */
@@ -116,7 +125,7 @@ export function bereinigeMerkmale(roh: unknown): BereinigteMerkmale {
     category,
     subcategory,
     colors,
-    pattern: auswahl<Muster>(r.pattern, MUSTER, "uni"),
+    pattern: findeMuster(r.pattern),
     // Passform/Länge nur, wenn sie zur Kategorie passen (z. B. keine Länge bei Schuhen)
     fit: category && MIT_PASSFORM.includes(category) && normal(r.fit) in PASSFORMEN ? (normal(r.fit) as Passform) : null,
     length: category && LAENGEN_JE_KATEGORIE[category] && normal(r.length) in LAENGEN ? (normal(r.length) as Laenge) : null,
